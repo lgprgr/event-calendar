@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="A personal dashboard for Detroit sports and Formula 1."
+    />
+    <title>My Sports Desk</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="site-header">
+        <a class="brand" href="#" aria-label="My Sports Desk home">
+          <span class="brand-mark">M</span>
+          <span>
+            <strong>MY SPORTS DESK</strong>
+            <small>Detroit + Formula 1</small>
+          </span>
+        </a>
+        <div class="header-actions">
+          <span class="live-status"><i></i> Live data</span>
+          <button class="icon-button" id="refresh-button" type="button" aria-label="Refresh data">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 11a8 8 0 1 0-2.34 5.66M20 11V5m0 6h-6" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <main>
+        <section class="hero">
+          <div>
+            <p class="eyebrow">Your personal scoreboard</p>
+            <h1>Everything I care about,<br /><em>all in one place.</em></h1>
+          </div>
+          <p class="hero-copy">
+            Next games, current standings, and Formula 1 race weekends — refreshed
+            whenever you want.
+          </p>
+        </section>
+
+        <section class="quick-grid" aria-label="Next events">
+          <article class="quick-card lions-card">
+            <div class="quick-card-top">
+              <span class="sport-pill">NFL</span>
+              <span class="team-monogram">DET</span>
+            </div>
+            <p class="card-label">Next Lions game</p>
+            <h2 id="lions-next-title">Loading...</h2>
+            <p class="card-meta" id="lions-next-meta">Checking the schedule</p>
+          </article>
+
+          <article class="quick-card pistons-card">
+            <div class="quick-card-top">
+              <span class="sport-pill">NBA</span>
+              <span class="team-monogram">DET</span>
+            </div>
+            <p class="card-label">Next Pistons game</p>
+            <h2 id="pistons-next-title">Loading...</h2>
+            <p class="card-meta" id="pistons-next-meta">Checking the schedule</p>
+          </article>
+
+          <article class="quick-card f1-card">
+            <div class="quick-card-top">
+              <span class="sport-pill">F1</span>
+              <span class="team-monogram">F1</span>
+            </div>
+            <p class="card-label">Next race</p>
+            <h2 id="f1-next-title">Loading...</h2>
+            <p class="card-meta" id="f1-next-meta">Checking the calendar</p>
+          </article>
+        </section>
+
+        <section class="dashboard-grid">
+          <article class="panel schedule-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">On the calendar</p>
+                <h2>Upcoming matchups</h2>
+              </div>
+              <span class="panel-note">Local time</span>
+            </div>
+            <div class="matchup-list" id="matchup-list">
+              <div class="skeleton-row"></div>
+              <div class="skeleton-row"></div>
+            </div>
+          </article>
+
+          <article class="panel standings-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">The table</p>
+                <h2>Current standings</h2>
+              </div>
+              <span class="panel-note">2026 season</span>
+            </div>
+            <div class="standings-list" id="standings-list">
+              <div class="skeleton-row"></div>
+              <div class="skeleton-row"></div>
+            </div>
+          </article>
+
+          <article class="panel f1-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Formula 1</p>
+                <h2>Constructor standings</h2>
+              </div>
+              <span class="panel-note">Top five</span>
+            </div>
+            <div class="f1-table" id="f1-table">
+              <div class="skeleton-row"></div>
+              <div class="skeleton-row"></div>
+              <div class="skeleton-row"></div>
+            </div>
+          </article>
+        </section>
+
+        <section class="footer-strip">
+          <p>
+            Built to be edited. Change the teams and interests in
+            <code>app.js</code> whenever your focus changes.
+          </p>
+          <span id="last-updated">Waiting for live data</span>
+        </section>
+      </main>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
