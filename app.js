@@ -3,26 +3,52 @@ const CONFIG = {
     nfl: "Detroit Lions",
     nba: "Detroit Pistons",
   },
+  antennaChannels: [
+    "FOX",
+    "NBC",
+    "ABC",
+    "WHTV",
+    "TV20 - Pistons",
+    "Daystar",
+    "ION",
+    "WADL Detroit 50",
+    "PBS",
+    "CBS",
+  ],
   endpoints: {
-    nflSchedule: "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?limit=100",
-    nbaSchedule: "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?limit=100",
-    f1Schedule: "https://site.api.espn.com/apis/site/v2/sports/racing/f1/scoreboard?limit=100",
-    nflStandings: "https://site.api.espn.com/apis/v2/sports/football/nfl/standings",
-    nbaStandings: "https://site.api.espn.com/apis/v2/sports/basketball/nba/standings",
-    f1Standings: "https://site.api.espn.com/apis/v2/sports/racing/f1/standings",
+    nflSchedule:
+      "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/8/schedule?limit=100",
+    nbaSchedule:
+      "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/8/schedule?limit=100",
+    nflOddsSchedule:
+      "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?limit=100",
+    nbaOddsSchedule:
+      "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?limit=100",
+    f1Schedule:
+      "https://site.api.espn.com/apis/site/v2/sports/racing/f1/scoreboard?limit=100",
+    nflStandings:
+      "https://site.api.espn.com/apis/v2/sports/football/nfl/standings",
+    nbaStandings:
+      "https://site.api.espn.com/apis/v2/sports/basketball/nba/standings",
+    f1Standings:
+      "https://site.api.espn.com/apis/v2/sports/racing/f1/standings",
   },
 };
 
 const elements = {
-  lionsTitle: document.querySelector("#lions-next-title"),
-  lionsMeta: document.querySelector("#lions-next-meta"),
-  pistonsTitle: document.querySelector("#pistons-next-title"),
-  pistonsMeta: document.querySelector("#pistons-next-meta"),
-  f1Title: document.querySelector("#f1-next-title"),
-  f1Meta: document.querySelector("#f1-next-meta"),
-  matchups: document.querySelector("#matchup-list"),
-  standings: document.querySelector("#standings-list"),
-  f1Table: document.querySelector("#f1-table"),
+  calendar: document.querySelector("#calendar-list"),
+  antenna: document.querySelector("#antenna-list"),
+  lionsSummary: document.querySelector("#lions-summary"),
+  lionsFeature: document.querySelector("#lions-feature"),
+  lionsResults: document.querySelector("#lions-results"),
+  lionsSchedule: document.querySelector("#lions-schedule"),
+  pistonsSummary: document.querySelector("#pistons-summary"),
+  pistonsFeature: document.querySelector("#pistons-feature"),
+  pistonsResults: document.querySelector("#pistons-results"),
+  pistonsSchedule: document.querySelector("#pistons-schedule"),
+  f1Feature: document.querySelector("#f1-feature"),
+  driverStandings: document.querySelector("#driver-standings"),
+  constructorStandings: document.querySelector("#constructor-standings"),
   updated: document.querySelector("#last-updated"),
   refreshButton: document.querySelector("#refresh-button"),
 };
@@ -39,10 +65,22 @@ async function fetchJson(url) {
   return response.json();
 }
 
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+function getStat(entry, name) {
+  return entry?.stats?.find((stat) => stat.name === name)?.displayValue ?? "—";
+}
+
 function findTeamEntry(value, teamName) {
   if (!value || typeof value !== "object") return null;
   if (value.team?.displayName === teamName) return value;
-
   for (const child of Object.values(value)) {
     const match = findTeamEntry(child, teamName);
     if (match) return match;
@@ -52,69 +90,112 @@ function findTeamEntry(value, teamName) {
 
 function findStandingEntries(value) {
   if (!value || typeof value !== "object") return [];
-  if (Array.isArray(value)) {
-    return value.flatMap(findStandingEntries);
-  }
-  if (value.team?.displayName && Array.isArray(value.stats)) {
+  if (Array.isArray(value)) return value.flatMap(findStandingEntries);
+  if (
+    (value.team?.displayName || value.athlete?.displayName) &&
+    Array.isArray(value.stats)
+  ) {
     return [value];
   }
   return Object.values(value).flatMap(findStandingEntries);
 }
 
-function getStat(entry, name) {
-  return entry?.stats?.find((stat) => stat.name === name)?.displayValue ?? "—";
+function getStandingCategory(data, categoryName) {
+  return data.children?.find((child) => child.name === categoryName);
 }
 
-function getOpponent(event, teamName) {
-  const competitors = event.competitions?.[0]?.competitors ?? [];
+function getEventCompetition(event) {
+  return event?.competitions?.[0] ?? null;
+}
+
+function getEventTeams(event, teamName) {
+  const competitors = getEventCompetition(event)?.competitors ?? [];
+  const team = competitors.find(
+    (competitor) => competitor.team?.displayName === teamName
+  );
   const opponent = competitors.find(
     (competitor) => competitor.team?.displayName !== teamName
   );
-  return opponent?.team?.displayName ?? "Opponent TBD";
+  return { team, opponent };
 }
 
-function getUpcomingEvent(data, teamName) {
-  const events = data.events ?? [];
+function getTeamLogo(team) {
+  const logos = team?.logos ?? [];
   return (
-    events
-      .filter((event) => {
-        const date = new Date(event.date);
-        return event.name?.includes(teamName) && date >= state.now;
-      })
-      .sort((a, b) => new Date(a.date) - new Date(b.date))[0] ?? null
+    logos.find((logo) => logo.rel?.includes("scoreboard"))?.href ??
+    logos.find((logo) => logo.rel?.includes("default"))?.href ??
+    team?.logo ??
+    ""
   );
 }
 
-function getF1RaceEvent(data) {
-  const events = data.events ?? [];
-  const withRace = events
-    .map((event) => {
-      const race = event.competitions?.find(
-        (competition) => competition.type?.abbreviation === "Race"
-      );
-      return race ? { event, race } : null;
-    })
-    .filter(Boolean);
+function getBroadcastNames(event) {
+  const competition = getEventCompetition(event);
+  const names = [];
+  for (const broadcast of competition?.broadcasts ?? []) {
+    if (broadcast.media?.shortName) names.push(broadcast.media.shortName);
+    if (broadcast.names) names.push(...broadcast.names);
+  }
+  if (competition?.broadcast) names.push(competition.broadcast);
+  if (event.broadcast) names.push(event.broadcast);
+  return [...new Set(names.filter(Boolean))];
+}
 
-  const upcoming = withRace
-    .filter(({ race }) => new Date(race.date) >= state.now)
-    .sort((a, b) => new Date(a.race.date) - new Date(b.race.date))[0];
+function normalizeChannel(value) {
+  return String(value)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
 
-  if (upcoming) return upcoming;
+function matchAntennaChannel(channel) {
+  const normalized = normalizeChannel(channel);
+  const aliases = {
+    fox: ["fox"],
+    nbc: ["nbc"],
+    abc: ["abc"],
+    whtv: ["whtv"],
+    "tv20 pistons": ["tv20", "tv20 pistons"],
+    daystar: ["daystar"],
+    ion: ["ion"],
+    "wadl detroit 50": ["wadl", "wadl detroit 50", "detroit 50"],
+    pbs: ["pbs"],
+    cbs: ["cbs"],
+  };
 
-  return withRace.sort(
-    (a, b) => new Date(b.race.date) - new Date(a.race.date)
-  )[0] ?? null;
+  return CONFIG.antennaChannels.some((available) => {
+    const availableNormalized = normalizeChannel(available);
+    const accepted = aliases[availableNormalized] ?? [availableNormalized];
+    return accepted.some(
+      (alias) =>
+        normalized === alias ||
+        normalized.includes(alias) ||
+        alias.includes(normalized)
+    );
+  });
+}
+
+function channelStatus(event) {
+  const names = getBroadcastNames(event);
+  if (names.length === 0) {
+    return { label: "No TV listed", available: false };
+  }
+  const label = names.join(" / ");
+  return {
+    label,
+    available: names.some(matchAntennaChannel),
+  };
 }
 
 function formatDate(dateString, options) {
   return new Intl.DateTimeFormat("en-US", options).format(new Date(dateString));
 }
 
-function formatEventDate(dateString) {
+function getDateParts(dateString) {
   return {
     month: formatDate(dateString, { month: "short" }).toUpperCase(),
     day: formatDate(dateString, { day: "numeric" }),
+    weekday: formatDate(dateString, { weekday: "short" }),
     time: formatDate(dateString, {
       weekday: "short",
       hour: "numeric",
@@ -123,144 +204,383 @@ function formatEventDate(dateString) {
   };
 }
 
-function setQuickCard(titleElement, metaElement, event, teamName) {
+function getTeamEvents(data) {
+  return data.events ?? [];
+}
+
+function getUpcomingEvents(data, teamName, count = 5) {
+  return getTeamEvents(data)
+    .filter((event) => {
+      const date = new Date(event.date);
+      return (
+        date >= state.now &&
+        event.name?.includes(teamName) &&
+        getEventCompetition(event)?.status?.type?.completed !== true
+      );
+    })
+    .sort((a, b) => new Date(a.date) - new Date(b.date))
+    .slice(0, count);
+}
+
+function getRecentEvents(data, teamName, count = 5) {
+  return getTeamEvents(data)
+    .filter((event) => {
+      const competition = getEventCompetition(event);
+      return (
+        new Date(event.date) < state.now &&
+        event.name?.includes(teamName) &&
+        competition?.status?.type?.completed === true
+      );
+    })
+    .sort((a, b) => new Date(b.date) - new Date(a.date))
+    .slice(0, count);
+}
+
+function getOdds(event) {
+  const odds = getEventCompetition(event)?.odds?.[0];
+  if (!odds) return null;
+  return {
+    provider: odds.provider?.name ?? "ESPN",
+    details: odds.details ?? "Line unavailable",
+    overUnder: odds.overUnder,
+  };
+}
+
+function mergeOdds(scheduleData, oddsData) {
+  const oddsById = new Map(
+    (oddsData.events ?? []).map((event) => [event.id, event])
+  );
+
+  for (const event of scheduleData.events ?? []) {
+    const oddsEvent = oddsById.get(event.id);
+    const competition = getEventCompetition(event);
+    const oddsCompetition = getEventCompetition(oddsEvent);
+    if (competition && oddsCompetition?.odds) {
+      competition.odds = oddsCompetition.odds;
+    }
+  }
+
+  return scheduleData;
+}
+
+function getResult(event, teamName) {
+  const { team, opponent } = getEventTeams(event, teamName);
+  const teamScore = team?.score?.value;
+  const opponentScore = opponent?.score?.value;
+  const result = team?.winner ? "W" : opponent?.winner ? "L" : "T";
+  return {
+    result,
+    opponent: opponent?.team?.displayName ?? "Opponent TBD",
+    score:
+      teamScore !== undefined && opponentScore !== undefined
+        ? `${teamScore}-${opponentScore}`
+        : "—",
+  };
+}
+
+function renderAntennaList() {
+  elements.antenna.innerHTML = CONFIG.antennaChannels
+    .map((channel) => `<span>${escapeHtml(channel)}</span>`)
+    .join("");
+}
+
+function renderSummary(target, entry, teamName, league, cupStatus = null) {
+  const record = getStat(entry, "overall");
+  const seed = getStat(entry, "playoffSeed");
+  const streak = getStat(entry, "streak");
+  const category = league === "NFL" ? "Playoff seed" : "Playoff position";
+
+  target.innerHTML = `
+    <div class="summary-stat">
+      <strong>${escapeHtml(record)}</strong>
+      <span>Current record</span>
+    </div>
+    <div class="summary-stat">
+      <strong>#${escapeHtml(seed)}</strong>
+      <span>${category}</span>
+    </div>
+    <div class="summary-stat">
+      <strong>${escapeHtml(streak)}</strong>
+      <span>Current streak</span>
+    </div>
+    ${
+      cupStatus
+        ? `<div class="cup-status"><strong>NBA Cup:</strong> ${escapeHtml(cupStatus)}</div>`
+        : ""
+    }
+  `;
+}
+
+function renderFeature(target, event, teamName, league) {
   if (!event) {
-    titleElement.textContent = "No upcoming game";
-    metaElement.textContent = "The schedule has no future matchup";
+    target.innerHTML = `<div class="empty-state">No upcoming ${league} game is on the schedule.</div>`;
     return;
   }
 
-  const opponent = getOpponent(event, teamName);
-  const date = formatEventDate(event.date);
-  titleElement.textContent = `vs ${opponent.replace(teamName, "").trim()}`;
-  metaElement.textContent = `${date.time} · ${date.month} ${date.day}`;
+  const { team, opponent } = getEventTeams(event, teamName);
+  const date = getDateParts(event.date);
+  const status = channelStatus(event);
+  const odds = getOdds(event);
+  const homeAway = team?.homeAway === "home" ? "Home" : "Away";
+  const teamLogo = getTeamLogo(team?.team);
+  const opponentLogo = getTeamLogo(opponent?.team);
+  const opponentName = opponent?.team?.displayName ?? "Opponent TBD";
+
+  target.innerHTML = `
+    <div class="feature-label">
+      <span>Next ${league} game</span>
+      <span class="home-away-tag">${homeAway}</span>
+    </div>
+    <div class="team-matchup">
+      <div>
+        ${teamLogo ? `<img src="${escapeHtml(teamLogo)}" alt="${escapeHtml(teamName)} logo" />` : ""}
+        <span>${escapeHtml(teamName.replace("Detroit ", ""))}</span>
+      </div>
+      <span class="versus">VS</span>
+      <div>
+        ${opponentLogo ? `<img src="${escapeHtml(opponentLogo)}" alt="${escapeHtml(opponentName)} logo" />` : ""}
+        <span>${escapeHtml(opponentName.replace("Detroit ", ""))}</span>
+      </div>
+    </div>
+    <p class="feature-time">${escapeHtml(date.time)}</p>
+    <p class="feature-meta">${escapeHtml(date.month)} ${escapeHtml(date.day)} · ${escapeHtml(
+      getEventCompetition(event)?.venue?.fullName ?? "Venue TBD"
+    )}</p>
+    <span class="channel-chip ${status.available ? "available" : "unavailable"}">
+      ${escapeHtml(status.label)}
+    </span>
+    ${
+      odds
+        ? `<div class="odds-row">
+            <span>Odds · ${escapeHtml(odds.provider)}</span>
+            <strong>${escapeHtml(odds.details)}${
+              odds.overUnder !== undefined ? ` · O/U ${escapeHtml(odds.overUnder)}` : ""
+            }</strong>
+          </div>`
+        : `<div class="odds-row"><span>Odds unavailable</span><strong>Check closer to game</strong></div>`
+    }
+  `;
 }
 
-function renderMatchups(lionsEvent, pistonsEvent) {
-  const rows = [
-    {
-      league: "NFL",
-      team: CONFIG.teams.nfl,
-      event: lionsEvent,
-    },
-    {
-      league: "NBA",
-      team: CONFIG.teams.nba,
-      event: pistonsEvent,
-    },
-  ];
+function renderRecent(target, events, teamName) {
+  if (events.length === 0) {
+    target.innerHTML = `<div class="empty-state">No completed games found.</div>`;
+    return;
+  }
 
-  elements.matchups.innerHTML = rows
-    .map(({ league, team, event }) => {
-      if (!event) {
-        return `<div class="empty-state">${league} schedule not available.</div>`;
-      }
-
-      const opponent = getOpponent(event, team);
-      const date = formatEventDate(event.date);
+  target.innerHTML = events
+    .map((event) => {
+      const result = getResult(event, teamName);
+      const date = getDateParts(event.date);
+      const resultClass = result.result === "W" ? "win" : "loss";
       return `
-        <div class="matchup">
-          <div class="date-block">
-            <div>
-              <strong>${date.day}</strong>
-              <span>${date.month}</span>
-            </div>
+        <div class="result-row">
+          <span class="result-letter ${resultClass}">${result.result}</span>
+          <div class="result-copy">
+            <strong>${escapeHtml(result.opponent)}</strong>
+            <span>${escapeHtml(date.month)} ${escapeHtml(date.day)} · ${
+              getEventTeams(event, teamName).team?.homeAway === "home" ? "Home" : "Away"
+            }</span>
           </div>
-          <div class="matchup-copy">
-            <span>${league} · ${team.replace("Detroit ", "")}</span>
-            <h3>${opponent}</h3>
-          </div>
-          <div class="matchup-time">${date.time}</div>
+          <span class="result-score">${escapeHtml(result.score)}</span>
         </div>
       `;
     })
     .join("");
 }
 
-function renderStandingRow(entry, teamName, league) {
-  const record = getStat(entry, "overall");
-  const seed = getStat(entry, "playoffSeed");
-  const streak = getStat(entry, "streak");
-  const badge = teamName.replace("Detroit ", "").slice(0, 3).toUpperCase();
+function renderSchedule(target, events, teamName) {
+  if (events.length === 0) {
+    target.innerHTML = `<div class="empty-state">No upcoming games found.</div>`;
+    return;
+  }
 
-  return `
-    <div class="standing-row">
-      <div class="standing-badge">${badge}</div>
-      <div class="standing-team">
-        <strong>${teamName}</strong>
-        <span>${league} · Seed ${seed} · ${streak}</span>
-      </div>
-      <div class="standing-record">
-        <strong>${record}</strong>
-        <span>Record</span>
-      </div>
-    </div>
-  `;
-}
-
-function renderStandings(nflData, nbaData) {
-  const lionsEntry = findTeamEntry(nflData, CONFIG.teams.nfl);
-  const pistonsEntry = findTeamEntry(nbaData, CONFIG.teams.nba);
-  const rows = [
-    { entry: lionsEntry, team: CONFIG.teams.nfl, league: "NFL" },
-    { entry: pistonsEntry, team: CONFIG.teams.nba, league: "NBA" },
-  ];
-
-  elements.standings.innerHTML = rows
-    .map(({ entry, team, league }) =>
-      entry
-        ? renderStandingRow(entry, team, league)
-        : `<div class="error-state">${league} standings unavailable.</div>`
-    )
+  target.innerHTML = events
+    .map((event) => {
+      const { team, opponent } = getEventTeams(event, teamName);
+      const date = getDateParts(event.date);
+      const status = channelStatus(event);
+      const location = team?.homeAway === "home" ? "Home" : "Away";
+      return `
+        <div class="schedule-row">
+          <div class="schedule-date">
+            ${escapeHtml(date.month)}
+            <strong>${escapeHtml(date.day)}</strong>
+          </div>
+          <div class="schedule-copy">
+            <strong>${escapeHtml(opponent?.team?.displayName ?? "Opponent TBD")}</strong>
+            <span>${escapeHtml(date.time)} · ${location}</span>
+          </div>
+          <span class="schedule-channel ${status.available ? "available" : "unavailable"}">
+            ${escapeHtml(status.label)}
+          </span>
+        </div>
+      `;
+    })
     .join("");
 }
 
-function renderF1(f1Data, raceInfo) {
-  const entries = findStandingEntries(f1Data)
-    .sort((a, b) => Number(getStat(a, "rank")) - Number(getStat(b, "rank")))
-    .slice(0, 5);
+function getCupStatus(events) {
+  const cupEvents = events.filter((event) =>
+    getEventCompetition(event)?.notes?.some((note) =>
+      note.headline?.includes("NBA Cup")
+    )
+  );
+  const completed = cupEvents.filter(
+    (event) => getEventCompetition(event)?.status?.type?.completed === true
+  );
+  const groupGames = completed.filter((event) =>
+    getEventCompetition(event)?.notes?.some((note) =>
+      note.headline?.includes("Group Play")
+    )
+  );
+  const wins = groupGames.filter(
+    (event) => getEventTeams(event, CONFIG.teams.nba).team?.winner
+  ).length;
+  const losses = groupGames.length - wins;
+  const quarterfinal = completed.find((event) =>
+    getEventCompetition(event)?.notes?.some((note) =>
+      note.headline?.includes("Quarterfinal")
+    )
+  );
+  const quarterfinalWon =
+    quarterfinal &&
+    getEventTeams(quarterfinal, CONFIG.teams.nba).team?.winner;
+  const stage = quarterfinal
+    ? quarterfinalWon
+      ? "Semifinals"
+      : "Eliminated in quarterfinals"
+    : "Group play";
 
-  elements.f1Table.innerHTML =
-    entries.length > 0
-      ? entries
-          .map(
-            (entry) => `
-              <div class="f1-row">
-                <span class="f1-rank">${getStat(entry, "rank")}</span>
-                <span class="f1-team">${entry.team.displayName}</span>
-                <span class="f1-points">${getStat(entry, "points")} pts</span>
-              </div>
-            `
-          )
-          .join("")
-      : `<div class="error-state">Constructor standings unavailable.</div>`;
+  return `${wins}-${losses} group record · ${stage}`;
+}
 
+function renderCalendar(events) {
+  if (events.length === 0) {
+    elements.calendar.innerHTML = `<div class="empty-state">No upcoming events found.</div>`;
+    return;
+  }
+
+  elements.calendar.innerHTML = events
+    .map(({ event, sport, teamName }) => {
+      const date = getDateParts(event.date);
+      const status = channelStatus(event);
+      const opponent =
+        sport === "F1"
+          ? event.name
+          : getEventTeams(event, teamName).opponent?.team?.displayName ??
+            "Opponent TBD";
+      return `
+        <article class="calendar-event">
+          <div class="calendar-event-date">
+            <strong>${escapeHtml(date.day)}</strong>
+            ${escapeHtml(date.month)}
+          </div>
+          <h3>${escapeHtml(opponent)}</h3>
+          <p>${escapeHtml(sport)} · ${escapeHtml(date.time)}</p>
+          <span class="channel-chip ${status.available ? "available" : "unavailable"}">
+            ${escapeHtml(status.label)}
+          </span>
+        </article>
+      `;
+    })
+    .join("");
+}
+
+function getF1RaceEvent(data) {
+  const events = data.events ?? [];
+  const races = events
+    .map((event) => {
+      const race = event.competitions?.find(
+        (competition) => competition.type?.abbreviation === "Race"
+      );
+      return race ? { event, race } : null;
+    })
+    .filter(Boolean);
+  const upcoming = races
+    .filter(({ race }) => new Date(race.date) >= state.now)
+    .sort((a, b) => new Date(a.race.date) - new Date(b.race.date))[0];
+  return upcoming ?? null;
+}
+
+function renderF1Feature(raceInfo) {
   if (!raceInfo) {
-    elements.f1Title.textContent = "No race on the calendar";
-    elements.f1Meta.textContent = "The season calendar is unavailable";
+    elements.f1Feature.innerHTML = `
+      <div class="feature-label"><span>Next Formula 1 race</span></div>
+      <h3>Schedule not yet available</h3>
+      <p class="feature-meta">The next Formula 1 calendar has not been published by ESPN.</p>
+    `;
     return;
   }
 
   const { event, race } = raceInfo;
-  const isUpcoming = new Date(race.date) >= state.now;
-  const date = formatEventDate(race.date);
-  elements.f1Title.textContent = event.name;
-  elements.f1Meta.textContent = isUpcoming
-    ? `${date.time} · ${date.month} ${date.day}`
-    : `Last race · ${date.month} ${date.day}`;
+  const date = getDateParts(race.date);
+  const status = channelStatus({ competitions: [race] });
+  elements.f1Feature.innerHTML = `
+    <div class="feature-label">
+      <span>Next Formula 1 race</span>
+      <span class="home-away-tag">Race weekend</span>
+    </div>
+    <h3>${escapeHtml(event.name)}</h3>
+    <p class="feature-time">${escapeHtml(date.time)}</p>
+    <p class="feature-meta">${escapeHtml(date.month)} ${escapeHtml(date.day)} · ${
+      escapeHtml(race.venue?.fullName ?? "Circuit TBD")
+    }</p>
+    <span class="channel-chip ${status.available ? "available" : "unavailable"}">
+      ${escapeHtml(status.label)}
+    </span>
+  `;
+}
+
+function renderF1Standings(target, entries, pointName, nameKey) {
+  const sorted = entries
+    .sort(
+      (a, b) =>
+        Number(getStat(a, "rank")) - Number(getStat(b, "rank"))
+    )
+    .slice(0, 10);
+
+  target.innerHTML =
+    sorted.length > 0
+      ? sorted
+          .map((entry) => {
+            const name =
+              nameKey === "athlete"
+                ? entry.athlete?.displayName
+                : entry.team?.displayName;
+            return `
+              <div class="standing-row">
+                <span class="standing-rank">${escapeHtml(getStat(entry, "rank"))}</span>
+                <span class="standing-name">${escapeHtml(name ?? "TBD")}</span>
+                <span class="standing-points">${escapeHtml(
+                  getStat(entry, pointName)
+                )} pts</span>
+              </div>
+            `;
+          })
+          .join("")
+      : `<div class="error-state">Standings unavailable.</div>`;
 }
 
 function setErrorState(error) {
   const message = error instanceof Error ? error.message : "Unknown data error";
-  elements.matchups.innerHTML = `<div class="error-state">${message}. Try refreshing.</div>`;
-  elements.standings.innerHTML = `<div class="error-state">${message}. Try refreshing.</div>`;
-  elements.f1Table.innerHTML = `<div class="error-state">${message}. Try refreshing.</div>`;
-  elements.lionsTitle.textContent = "Data unavailable";
-  elements.pistonsTitle.textContent = "Data unavailable";
-  elements.f1Title.textContent = "Data unavailable";
-  elements.lionsMeta.textContent = "Refresh to try again";
-  elements.pistonsMeta.textContent = "Refresh to try again";
-  elements.f1Meta.textContent = "Refresh to try again";
+  const targets = [
+    elements.calendar,
+    elements.lionsSummary,
+    elements.lionsFeature,
+    elements.lionsResults,
+    elements.lionsSchedule,
+    elements.pistonsSummary,
+    elements.pistonsFeature,
+    elements.pistonsResults,
+    elements.pistonsSchedule,
+    elements.f1Feature,
+    elements.driverStandings,
+    elements.constructorStandings,
+  ];
+  targets.forEach((target) => {
+    target.innerHTML = `<div class="error-state">${escapeHtml(message)}. Try refreshing.</div>`;
+  });
 }
 
 async function loadDashboard() {
@@ -272,6 +592,8 @@ async function loadDashboard() {
     const [
       nflSchedule,
       nbaSchedule,
+      nflOddsSchedule,
+      nbaOddsSchedule,
       f1Schedule,
       nflStandings,
       nbaStandings,
@@ -279,31 +601,92 @@ async function loadDashboard() {
     ] = await Promise.all([
       fetchJson(CONFIG.endpoints.nflSchedule),
       fetchJson(CONFIG.endpoints.nbaSchedule),
+      fetchJson(CONFIG.endpoints.nflOddsSchedule),
+      fetchJson(CONFIG.endpoints.nbaOddsSchedule),
       fetchJson(CONFIG.endpoints.f1Schedule),
       fetchJson(CONFIG.endpoints.nflStandings),
       fetchJson(CONFIG.endpoints.nbaStandings),
       fetchJson(CONFIG.endpoints.f1Standings),
     ]);
 
-    const lionsEvent = getUpcomingEvent(nflSchedule, CONFIG.teams.nfl);
-    const pistonsEvent = getUpcomingEvent(nbaSchedule, CONFIG.teams.nba);
-    const f1Race = getF1RaceEvent(f1Schedule);
+    mergeOdds(nflSchedule, nflOddsSchedule);
+    mergeOdds(nbaSchedule, nbaOddsSchedule);
 
-    setQuickCard(
-      elements.lionsTitle,
-      elements.lionsMeta,
-      lionsEvent,
-      CONFIG.teams.nfl
+    const lionsUpcoming = getUpcomingEvents(nflSchedule, CONFIG.teams.nfl);
+    const pistonsUpcoming = getUpcomingEvents(nbaSchedule, CONFIG.teams.nba);
+    const lionsRecent = getRecentEvents(nflSchedule, CONFIG.teams.nfl);
+    const pistonsRecent = getRecentEvents(nbaSchedule, CONFIG.teams.nba);
+    const lionsEntry = findTeamEntry(nflStandings, CONFIG.teams.nfl);
+    const pistonsEntry = findTeamEntry(nbaStandings, CONFIG.teams.nba);
+    const f1Race = getF1RaceEvent(f1Schedule);
+    const driverCategory = getStandingCategory(f1Standings, "Driver Standings");
+    const constructorCategory = getStandingCategory(
+      f1Standings,
+      "Constructor Standings"
     );
-    setQuickCard(
-      elements.pistonsTitle,
-      elements.pistonsMeta,
-      pistonsEvent,
-      CONFIG.teams.nba
+
+    renderAntennaList();
+    renderSummary(
+      elements.lionsSummary,
+      lionsEntry,
+      CONFIG.teams.nfl,
+      "NFL"
     );
-    renderMatchups(lionsEvent, pistonsEvent);
-    renderStandings(nflStandings, nbaStandings);
-    renderF1(f1Standings, f1Race);
+    renderSummary(
+      elements.pistonsSummary,
+      pistonsEntry,
+      CONFIG.teams.nba,
+      "NBA",
+      getCupStatus(getTeamEvents(nbaSchedule))
+    );
+    renderFeature(
+      elements.lionsFeature,
+      lionsUpcoming[0],
+      CONFIG.teams.nfl,
+      "NFL"
+    );
+    renderFeature(
+      elements.pistonsFeature,
+      pistonsUpcoming[0],
+      CONFIG.teams.nba,
+      "NBA"
+    );
+    renderRecent(elements.lionsResults, lionsRecent, CONFIG.teams.nfl);
+    renderRecent(elements.pistonsResults, pistonsRecent, CONFIG.teams.nba);
+    renderSchedule(elements.lionsSchedule, lionsUpcoming, CONFIG.teams.nfl);
+    renderSchedule(elements.pistonsSchedule, pistonsUpcoming, CONFIG.teams.nba);
+
+    const calendarEvents = [
+      ...lionsUpcoming.map((event) => ({
+        event,
+        sport: "NFL",
+        teamName: CONFIG.teams.nfl,
+      })),
+      ...pistonsUpcoming.map((event) => ({
+        event,
+        sport: "NBA",
+        teamName: CONFIG.teams.nba,
+      })),
+      ...(f1Race
+        ? [{ event: f1Race.event, sport: "F1", teamName: "Formula 1" }]
+        : []),
+    ]
+      .sort((a, b) => new Date(a.event.date) - new Date(b.event.date))
+      .slice(0, 5);
+    renderCalendar(calendarEvents);
+    renderF1Feature(f1Race);
+    renderF1Standings(
+      elements.driverStandings,
+      findStandingEntries(driverCategory),
+      "championshipPts",
+      "athlete"
+    );
+    renderF1Standings(
+      elements.constructorStandings,
+      findStandingEntries(constructorCategory),
+      "points",
+      "team"
+    );
 
     elements.updated.textContent = `Updated ${new Intl.DateTimeFormat("en-US", {
       hour: "numeric",
@@ -318,4 +701,5 @@ async function loadDashboard() {
 }
 
 elements.refreshButton.addEventListener("click", loadDashboard);
+renderAntennaList();
 loadDashboard();

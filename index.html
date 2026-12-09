@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="A personal dashboard for Detroit sports and Formula 1."
+      content="A personal Detroit sports and Formula 1 dashboard."
     />
     <title>My Sports Desk</title>
     <link rel="stylesheet" href="./styles.css" />
@@ -22,7 +22,12 @@
         </a>
         <div class="header-actions">
           <span class="live-status"><i></i> Live data</span>
-          <button class="icon-button" id="refresh-button" type="button" aria-label="Refresh data">
+          <button
+            class="icon-button"
+            id="refresh-button"
+            type="button"
+            aria-label="Refresh data"
+          >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M20 11a8 8 0 1 0-2.34 5.66M20 11V5m0 6h-6" />
             </svg>
@@ -31,101 +36,151 @@
       </header>
 
       <main>
+        <section class="calendar-panel" aria-labelledby="calendar-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">At a glance</p>
+              <h2 id="calendar-title">Upcoming calendar</h2>
+            </div>
+            <p class="section-note">Green = available on my antenna</p>
+          </div>
+          <div class="calendar-list" id="calendar-list">
+            <div class="skeleton-row"></div>
+            <div class="skeleton-row"></div>
+          </div>
+          <div class="antenna-list" id="antenna-list"></div>
+        </section>
+
         <section class="hero">
           <div>
-            <p class="eyebrow">Your personal scoreboard</p>
-            <h1>Everything I care about,<br /><em>all in one place.</em></h1>
+            <p class="eyebrow">My personal sports desk</p>
+            <h1>Detroit. Formula 1.<br /><em>One clear view.</em></h1>
           </div>
           <p class="hero-copy">
-            Next games, current standings, and Formula 1 race weekends — refreshed
-            whenever you want.
+            Upcoming events, recent form, playoff position, odds, and the channels
+            I can actually receive with my antenna.
           </p>
         </section>
 
-        <section class="quick-grid" aria-label="Next events">
-          <article class="quick-card lions-card">
-            <div class="quick-card-top">
-              <span class="sport-pill">NFL</span>
-              <span class="team-monogram">DET</span>
+        <section class="sports-grid" aria-label="Sports categories">
+          <article class="sport-column lions-column">
+            <div class="sport-column-heading">
+              <div>
+                <p class="eyebrow">National Football League</p>
+                <h2>Detroit Lions</h2>
+              </div>
+              <span class="league-tag">NFL</span>
             </div>
-            <p class="card-label">Next Lions game</p>
-            <h2 id="lions-next-title">Loading...</h2>
-            <p class="card-meta" id="lions-next-meta">Checking the schedule</p>
+
+            <div class="status-summary" id="lions-summary">
+              <div class="skeleton-row"></div>
+            </div>
+
+            <div class="upcoming-feature" id="lions-feature">
+              <div class="skeleton-row"></div>
+            </div>
+
+            <div class="subsection">
+              <div class="subsection-heading">
+                <h3>Last 5 games</h3>
+                <span>Recent form</span>
+              </div>
+              <div class="result-list" id="lions-results">
+                <div class="skeleton-row"></div>
+              </div>
+            </div>
+
+            <div class="subsection">
+              <div class="subsection-heading">
+                <h3>Next 5 games</h3>
+                <span>Local time</span>
+              </div>
+              <div class="schedule-list" id="lions-schedule">
+                <div class="skeleton-row"></div>
+              </div>
+            </div>
           </article>
 
-          <article class="quick-card pistons-card">
-            <div class="quick-card-top">
-              <span class="sport-pill">NBA</span>
-              <span class="team-monogram">DET</span>
+          <article class="sport-column pistons-column">
+            <div class="sport-column-heading">
+              <div>
+                <p class="eyebrow">National Basketball Association</p>
+                <h2>Detroit Pistons</h2>
+              </div>
+              <span class="league-tag">NBA</span>
             </div>
-            <p class="card-label">Next Pistons game</p>
-            <h2 id="pistons-next-title">Loading...</h2>
-            <p class="card-meta" id="pistons-next-meta">Checking the schedule</p>
+
+            <div class="status-summary" id="pistons-summary">
+              <div class="skeleton-row"></div>
+            </div>
+
+            <div class="upcoming-feature" id="pistons-feature">
+              <div class="skeleton-row"></div>
+            </div>
+
+            <div class="subsection">
+              <div class="subsection-heading">
+                <h3>Last 5 games</h3>
+                <span>Recent form</span>
+              </div>
+              <div class="result-list" id="pistons-results">
+                <div class="skeleton-row"></div>
+              </div>
+            </div>
+
+            <div class="subsection">
+              <div class="subsection-heading">
+                <h3>Next 5 games</h3>
+                <span>Local time</span>
+              </div>
+              <div class="schedule-list" id="pistons-schedule">
+                <div class="skeleton-row"></div>
+              </div>
+            </div>
           </article>
 
-          <article class="quick-card f1-card">
-            <div class="quick-card-top">
-              <span class="sport-pill">F1</span>
-              <span class="team-monogram">F1</span>
+          <article class="sport-column f1-column">
+            <div class="sport-column-heading">
+              <div>
+                <p class="eyebrow">World Championship</p>
+                <h2>Formula 1</h2>
+              </div>
+              <span class="league-tag">F1</span>
             </div>
-            <p class="card-label">Next race</p>
-            <h2 id="f1-next-title">Loading...</h2>
-            <p class="card-meta" id="f1-next-meta">Checking the calendar</p>
+
+            <div class="f1-race-feature" id="f1-feature">
+              <div class="skeleton-row"></div>
+            </div>
+
+            <div class="subsection">
+              <div class="subsection-heading">
+                <h3>Driver standings</h3>
+                <span>Top 10</span>
+              </div>
+              <div class="standings-table" id="driver-standings">
+                <div class="skeleton-row"></div>
+              </div>
+            </div>
+
+            <div class="subsection">
+              <div class="subsection-heading">
+                <h3>Constructor standings</h3>
+                <span>Top 10</span>
+              </div>
+              <div class="standings-table" id="constructor-standings">
+                <div class="skeleton-row"></div>
+              </div>
+            </div>
           </article>
         </section>
 
-        <section class="dashboard-grid">
-          <article class="panel schedule-panel">
-            <div class="panel-heading">
-              <div>
-                <p class="eyebrow">On the calendar</p>
-                <h2>Upcoming matchups</h2>
-              </div>
-              <span class="panel-note">Local time</span>
-            </div>
-            <div class="matchup-list" id="matchup-list">
-              <div class="skeleton-row"></div>
-              <div class="skeleton-row"></div>
-            </div>
-          </article>
-
-          <article class="panel standings-panel">
-            <div class="panel-heading">
-              <div>
-                <p class="eyebrow">The table</p>
-                <h2>Current standings</h2>
-              </div>
-              <span class="panel-note">2026 season</span>
-            </div>
-            <div class="standings-list" id="standings-list">
-              <div class="skeleton-row"></div>
-              <div class="skeleton-row"></div>
-            </div>
-          </article>
-
-          <article class="panel f1-panel">
-            <div class="panel-heading">
-              <div>
-                <p class="eyebrow">Formula 1</p>
-                <h2>Constructor standings</h2>
-              </div>
-              <span class="panel-note">Top five</span>
-            </div>
-            <div class="f1-table" id="f1-table">
-              <div class="skeleton-row"></div>
-              <div class="skeleton-row"></div>
-              <div class="skeleton-row"></div>
-            </div>
-          </article>
-        </section>
-
-        <section class="footer-strip">
+        <footer class="footer-strip">
           <p>
-            Built to be edited. Change the teams and interests in
-            <code>app.js</code> whenever your focus changes.
+            Odds are provided by DraftKings through ESPN. Schedule and standings
+            data are refreshed when you press the button.
           </p>
           <span id="last-updated">Waiting for live data</span>
-        </section>
+        </footer>
       </main>
     </div>
 
