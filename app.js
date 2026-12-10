@@ -27,6 +27,31 @@ const CONFIG = {
   },
 };
 
+const F1_TEAM_LOGOS = {
+  Mercedes:
+    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/mercedes/2026mercedeslogowhite.webp",
+  Ferrari:
+    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/ferrari/2026ferrarilogowhite.webp",
+  "Red Bull":
+    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/redbullracing/2026redbullracinglogowhite.webp",
+  McLaren:
+    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/mclaren/2026mclarenlogowhite.webp",
+  "Racing Bulls":
+    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/racingbulls/2026racingbullslogowhite.webp",
+  Alpine:
+    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/alpine/2026alpinelogowhite.webp",
+  Haas:
+    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/haasf1team/2026haasf1teamlogowhite.webp",
+  Audi:
+    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/audi/2026audilogowhite.webp",
+  Williams:
+    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/williams/2026williamslogowhite.webp",
+  "Aston Martin":
+    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/astonmartin/2026astonmartinlogowhite.webp",
+  Cadillac:
+    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/cadillac/2026cadillaclogowhite.webp",
+};
+
 const elements = {
   calendar: document.querySelector("#calendar-list"),
   lionsSummary: document.querySelector("#lions-summary"),
@@ -245,6 +270,13 @@ function getOdds(event) {
   };
 }
 
+function americanToDecimal(odds) {
+  const value = Number(odds);
+  if (!Number.isFinite(value)) return "—";
+  const decimal = value > 0 ? 1 + value / 100 : 1 + 100 / Math.abs(value);
+  return decimal.toFixed(2);
+}
+
 function mergeOdds(scheduleData, oddsData) {
   if (!scheduleData || !oddsData) return scheduleData;
   const oddsById = new Map(
@@ -329,22 +361,22 @@ function renderFeature(target, event, teamName, league) {
   const opponentOdds = team?.homeAway === "home" ? awayOdds : homeOdds;
   const oddsGrid = odds
     ? `
-      <div class="odds-label">Moneyline · ${escapeHtml(odds.provider)}</div>
+      <div class="odds-label">Decimal odds · ${escapeHtml(odds.provider)}</div>
       <div class="odds-grid ${league === "NFL" ? "odds-grid-three" : ""}">
-        <div><span>${escapeHtml(teamShortName)}</span><strong>${escapeHtml(teamOdds ?? "—")}</strong></div>
+        <div><span>${escapeHtml(teamShortName)}</span><strong>${escapeHtml(americanToDecimal(teamOdds))}</strong></div>
         ${
           league === "NFL"
             ? `<div><span>Draw</span><strong>—</strong></div>`
             : ""
         }
-        <div><span>${escapeHtml(opponentShortName)}</span><strong>${escapeHtml(opponentOdds ?? "—")}</strong></div>
+        <div><span>${escapeHtml(opponentShortName)}</span><strong>${escapeHtml(americanToDecimal(opponentOdds))}</strong></div>
       </div>
     `
     : "";
 
   target.innerHTML = `
     <div class="feature-label">
-      <span class="home-away-tag">${homeAway}</span>
+      <span class="home-away-tag ${homeAway.toLowerCase()}">${homeAway}</span>
     </div>
     <div class="team-matchup">
       <div>
@@ -476,6 +508,10 @@ function renderCalendar(events) {
           ? event.name
           : getEventTeams(event, teamName).opponent?.team?.displayName ??
             "Opponent TBD";
+      const homeAway =
+        sport === "F1"
+          ? null
+          : getEventTeams(event, teamName).team?.homeAway;
       return `
         <article class="calendar-event">
           <div class="calendar-event-top">
@@ -485,11 +521,18 @@ function renderCalendar(events) {
               <span>${escapeHtml(date.month)}</span>
             </div>
           </div>
+          <p class="calendar-event-time">${escapeHtml(date.time)}</p>
           <h3>${escapeHtml(opponent)}</h3>
-          <p>${escapeHtml(date.time)}</p>
-          <span class="channel-chip ${status.available ? "available" : "unavailable"}">
-            ${escapeHtml(status.label)}
-          </span>
+          <div class="calendar-event-footer">
+            <span class="channel-chip ${status.available ? "available" : "unavailable"}">
+              ${escapeHtml(status.label)}
+            </span>
+            ${
+              homeAway
+                ? `<span class="home-away-tag ${homeAway}">${homeAway === "home" ? "Home" : "Away"}</span>`
+                : ""
+            }
+          </div>
         </article>
       `;
     })
@@ -497,26 +540,12 @@ function renderCalendar(events) {
 }
 
 function sportIcon(sport) {
-  const icons = {
-    NFL: `
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 3c4.7 0 8.5 4 8.5 9s-3.8 9-8.5 9-8.5-4-8.5-9 3.8-9 8.5-9Z" />
-        <path d="M8.5 5.5c2.1 1.7 4.9 1.7 7 0M8.5 18.5c2.1-1.7 4.9-1.7 7 0M12 5v14" />
-      </svg>
-    `,
-    NBA: `
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 3c2.6 2.5 4 5.5 4 9s-1.4 6.5-4 9M12 3c-2.6 2.5-4 5.5-4 9s1.4 6.5 4 9M3.5 8.5c2.8 1.2 5.6 1.8 8.5 1.8s5.7-.6 8.5-1.8M3.5 15.5c2.8-1.2 5.6-1.8 8.5-1.8s5.7.6 8.5 1.8" />
-      </svg>
-    `,
-    F1: `
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M3 7h15l-2 4H7l-2 6H2l3-10Zm10 4h6l-2 4h-6l2-4Z" />
-      </svg>
-    `,
+  const logos = {
+    NFL: "https://a.espncdn.com/i/teamlogos/leagues/500/nfl.png",
+    NBA: "https://a.espncdn.com/i/teamlogos/leagues/500/nba.png",
+    F1: "https://a.espncdn.com/i/teamlogos/leagues/500/f1.png",
   };
-  return `<span class="sport-icon sport-icon-${sport.toLowerCase()}">${icons[sport] ?? ""}</span>`;
+  return `<span class="sport-icon"><img src="${logos[sport]}" alt="${sport}" /></span>`;
 }
 
 function getF1RaceEvent(data) {
@@ -620,24 +649,18 @@ function getDriverTeam(driverName) {
 }
 
 function constructorMark(teamName) {
-  const marks = {
-    Mercedes: ["ME", "#00D2BE"],
-    Ferrari: ["FE", "#E80020"],
-    "Red Bull": ["RB", "#3671C6"],
-    McLaren: ["MC", "#FF8000"],
-    "Racing Bulls": ["RB", "#6692FF"],
-    Alpine: ["AL", "#FF87BC"],
-    Haas: ["HA", "#B6BABD"],
-    Audi: ["AU", "#F50537"],
-    Williams: ["WI", "#64C4FF"],
-    "Aston Martin": ["AM", "#229971"],
-    Cadillac: ["CA", "#E6B84A"],
-  };
-  const [text, color] = marks[teamName] ?? [
-    teamName?.split(/\s+/).map((word) => word[0]).join("").slice(0, 2).toUpperCase(),
-    "#d9ff43",
-  ];
-  return `<span class="constructor-logo" style="--team-color:${color}" title="${escapeHtml(teamName)}" aria-label="${escapeHtml(teamName)}">${escapeHtml(text)}</span>`;
+  const logo = F1_TEAM_LOGOS[teamName];
+  if (logo) {
+    return `<img class="constructor-logo" src="${logo}" alt="${escapeHtml(teamName)}" title="${escapeHtml(teamName)}" />`;
+  }
+  const text =
+    teamName
+      ?.split(/\s+/)
+      .map((word) => word[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase() ?? "";
+  return `<span class="constructor-logo constructor-logo-fallback" title="${escapeHtml(teamName)}" aria-label="${escapeHtml(teamName)}">${escapeHtml(text)}</span>`;
 }
 
 function setErrorState(error) {
