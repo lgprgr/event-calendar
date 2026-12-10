@@ -395,16 +395,19 @@ function renderFeature(target, event, teamName, league) {
     odds?.moneyline?.home?.close?.odds ?? odds?.moneyline?.home?.open?.odds;
   const awayOdds =
     odds?.moneyline?.away?.close?.odds ?? odds?.moneyline?.away?.open?.odds;
+  const drawOdds =
+    odds?.moneyline?.draw?.close?.odds ??
+    odds?.moneyline?.draw?.open?.odds;
   const teamOdds = team?.homeAway === "home" ? homeOdds : awayOdds;
   const opponentOdds = team?.homeAway === "home" ? awayOdds : homeOdds;
   const oddsGrid = odds
     ? `
       <div class="odds-label">Decimal odds · ${escapeHtml(odds.provider)}</div>
-      <div class="odds-grid ${league === "NFL" ? "odds-grid-three" : ""}">
+      <div class="odds-grid ${drawOdds ? "odds-grid-three" : ""}">
         <div><span>${escapeHtml(teamShortName)}</span><strong>${escapeHtml(americanToDecimal(teamOdds))}</strong></div>
         ${
-          league === "NFL"
-            ? `<div><span>Draw</span><strong>—</strong></div>`
+          drawOdds
+            ? `<div><span>Draw</span><strong>${escapeHtml(americanToDecimal(drawOdds))}</strong></div>`
             : ""
         }
         <div><span>${escapeHtml(opponentShortName)}</span><strong>${escapeHtml(americanToDecimal(opponentOdds))}</strong></div>
