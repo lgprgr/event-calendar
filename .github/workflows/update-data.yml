@@ -1,0 +1,60 @@
+name: Update sports data
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-sports-data
+  cancel-in-progress: false
+
+jobs:
+  update-data:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Download live sports data
+        run: |
+          mkdir -p data
+          curl --fail --location --retry 3 --compressed \
+            "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/8/schedule?limit=100" \
+            --output data/nfl-schedule.json
+          curl --fail --location --retry 3 --compressed \
+            "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/8/schedule?limit=100" \
+            --output data/nba-schedule.json
+          curl --fail --location --retry 3 --compressed \
+            "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?limit=100" \
+            --output data/nfl-scoreboard.json
+          curl --fail --location --retry 3 --compressed \
+            "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?limit=100" \
+            --output data/nba-scoreboard.json
+          curl --fail --location --retry 3 --compressed \
+            "https://site.api.espn.com/apis/site/v2/sports/racing/f1/scoreboard?limit=100" \
+            --output data/f1-scoreboard.json
+          curl --fail --location --retry 3 --compressed \
+            "https://site.api.espn.com/apis/v2/sports/football/nfl/standings" \
+            --output data/nfl-standings.json
+          curl --fail --location --retry 3 --compressed \
+            "https://site.api.espn.com/apis/v2/sports/basketball/nba/standings" \
+            --output data/nba-standings.json
+          curl --fail --location --retry 3 --compressed \
+            "https://site.api.espn.com/apis/v2/sports/racing/f1/standings" \
+            --output data/f1-standings.json
+
+      - name: Commit refreshed data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if git diff --staged --quiet; then
+            echo "Sports data already current"
+            exit 0
+          fi
+          git commit -m "Refresh live sports data"
+          git push

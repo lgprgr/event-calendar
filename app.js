@@ -16,22 +16,14 @@ const CONFIG = {
     "CBS",
   ],
   endpoints: {
-    nflSchedule:
-      "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/8/schedule?limit=100",
-    nbaSchedule:
-      "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/8/schedule?limit=100",
-    nflOddsSchedule:
-      "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?limit=100",
-    nbaOddsSchedule:
-      "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?limit=100",
-    f1Schedule:
-      "https://site.api.espn.com/apis/site/v2/sports/racing/f1/scoreboard?limit=100",
-    nflStandings:
-      "https://site.api.espn.com/apis/v2/sports/football/nfl/standings",
-    nbaStandings:
-      "https://site.api.espn.com/apis/v2/sports/basketball/nba/standings",
-    f1Standings:
-      "https://site.api.espn.com/apis/v2/sports/racing/f1/standings",
+    nflSchedule: "./data/nfl-schedule.json",
+    nbaSchedule: "./data/nba-schedule.json",
+    nflOddsSchedule: "./data/nfl-scoreboard.json",
+    nbaOddsSchedule: "./data/nba-scoreboard.json",
+    f1Schedule: "./data/f1-scoreboard.json",
+    nflStandings: "./data/nfl-standings.json",
+    nbaStandings: "./data/nba-standings.json",
+    f1Standings: "./data/f1-standings.json",
   },
 };
 
@@ -56,7 +48,17 @@ const state = {
 };
 
 async function fetchJson(url) {
-  const response = await fetch(url, { cache: "no-store" });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  let response;
+  try {
+    response = await fetch(url, {
+      cache: "no-store",
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
   if (!response.ok) {
     throw new Error(`Data request failed (${response.status})`);
   }
