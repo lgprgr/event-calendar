@@ -28,28 +28,17 @@ const CONFIG = {
 };
 
 const F1_TEAM_LOGOS = {
-  Mercedes:
-    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/mercedes/2026mercedeslogo.webp",
-  Ferrari:
-    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/ferrari/2026ferrarilogo.webp",
-  "Red Bull":
-    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/redbullracing/2026redbullracinglogo.webp",
-  McLaren:
-    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/mclaren/2026mclarenlogo.webp",
-  "Racing Bulls":
-    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/racingbulls/2026racingbullslogo.webp",
-  Alpine:
-    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/alpine/2026alpinelogo.webp",
-  Haas:
-    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/haasf1team/2026haasf1teamlogo.webp",
-  Audi:
-    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/audi/2026audilogo.webp",
-  Williams:
-    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/williams/2026williamslogo.webp",
-  "Aston Martin":
-    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/astonmartin/2026astonmartinlogo.webp",
-  Cadillac:
-    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/cadillac/2026cadillaclogo.webp",
+  Mercedes: "./logo-mercedes.webp",
+  Ferrari: "./logo-ferrari.webp",
+  "Red Bull": "./logo-red-bull.webp",
+  McLaren: "./logo-mclaren.webp",
+  "Racing Bulls": "./logo-racingbulls.webp",
+  Alpine: "./logo-alpine.webp",
+  Haas: "./logo-haas.webp",
+  Audi: "./logo-audi.webp",
+  Williams: "./logo-williams.webp",
+  "Aston Martin": "./logo-aston-martin.webp",
+  Cadillac: "./logo-cadillac.webp",
 };
 
 const elements = {
@@ -508,94 +497,41 @@ function renderCalendar(events) {
     return;
   }
 
-  const byMonth = new Map();
-  for (const item of events) {
-    const date = new Date(item.event.date);
-    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-    if (!byMonth.has(key)) byMonth.set(key, []);
-    byMonth.get(key).push(item);
-  }
-
-  elements.calendar.innerHTML = [...byMonth.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([monthKey, monthEvents]) => {
-      const [year, month] = monthKey.split("-").map(Number);
-      const firstDay = new Date(year, month - 1, 1).getDay();
-      const daysInMonth = new Date(year, month, 0).getDate();
-      const eventsByDay = new Map();
-      for (const item of monthEvents) {
-        const date = new Date(item.event.date);
-        const day = date.getDate();
-        if (!eventsByDay.has(day)) eventsByDay.set(day, []);
-        eventsByDay.get(day).push(item);
-      }
-
-      const dayCells = [];
-      for (let index = 0; index < firstDay; index += 1) {
-        dayCells.push(`<div class="calendar-empty-day"></div>`);
-      }
-      for (let day = 1; day <= daysInMonth; day += 1) {
-        const dayEvents = eventsByDay.get(day) ?? [];
-        dayCells.push(`
-          <div class="calendar-day ${dayEvents.length > 0 ? "has-events" : ""}">
-            <span class="calendar-day-number">${day}</span>
+  elements.calendar.innerHTML = events
+    .map(({ event, sport, teamName }) => {
+      const date = getDateParts(event.date);
+      const status = channelStatus(event);
+      const opponent =
+        sport === "F1"
+          ? event.name
+          : getEventTeams(event, teamName).opponent?.team?.displayName ??
+            "Opponent TBD";
+      const homeAway =
+        sport === "F1"
+          ? null
+          : getEventTeams(event, teamName).team?.homeAway;
+      return `
+        <article class="calendar-event">
+          <div class="calendar-event-top">
+            ${sportIcon(sport)}
+            <div class="calendar-event-date">
+              <strong>${escapeHtml(date.day)}</strong>
+              <span>${escapeHtml(date.month)}</span>
+            </div>
+          </div>
+          <p class="calendar-event-time">${escapeHtml(date.time)}</p>
+          <h3>${escapeHtml(opponent)}</h3>
+          <div class="calendar-event-footer">
+            <span class="channel-chip ${status.available ? "available" : "unavailable"}" title="${escapeHtml(status.label)}">
+              ${escapeHtml(shortChannelLabel(status.label))}
+            </span>
             ${
-              dayEvents.length > 0
-                ? `<div class="calendar-day-events">${dayEvents
-                    .map(({ event, sport, teamName }) => {
-                      const date = getDateParts(event.date);
-                      const status = channelStatus(event);
-                      const opponent =
-                        sport === "F1"
-                          ? event.name
-                          : getEventTeams(event, teamName).opponent?.team?.displayName ??
-                            "Opponent TBD";
-                      const homeAway =
-                        sport === "F1"
-                          ? null
-                          : getEventTeams(event, teamName).team?.homeAway;
-                      return `
-                        <article class="calendar-event">
-                          <div class="calendar-event-top">
-                            ${sportIcon(sport)}
-                            <span class="calendar-event-time">${escapeHtml(date.time)}</span>
-                          </div>
-                          <h3>${escapeHtml(opponent)}</h3>
-                          <div class="calendar-event-footer">
-                            <span class="channel-chip ${status.available ? "available" : "unavailable"}" title="${escapeHtml(status.label)}">
-                              ${escapeHtml(shortChannelLabel(status.label))}
-                            </span>
-                            ${
-                              homeAway
-                                ? homeAwayTag(homeAway === "home" ? "Home" : "Away")
-                                : ""
-                            }
-                          </div>
-                        </article>
-                      `;
-                    })
-                    .join("")}</div>`
+              homeAway
+                ? homeAwayTag(homeAway === "home" ? "Home" : "Away")
                 : ""
             }
           </div>
-        `);
-      }
-
-      return `
-        <section class="calendar-month">
-          <h3>${escapeHtml(
-            new Intl.DateTimeFormat("en-US", {
-              month: "long",
-              year: "numeric",
-            }).format(new Date(year, month - 1, 1))
-          )}</h3>
-          <div class="calendar-weekdays" aria-hidden="true">
-            ${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-              .map((weekday) => `<span>${weekday}</span>`)
-              .join("")}
-          </div>
-          <div class="calendar-month-grid">${dayCells.join("")}</div>
-        </section>
+        </article>
       `;
     })
     .join("");
@@ -713,20 +649,7 @@ function getDriverTeam(driverName) {
 function constructorMark(teamName) {
   const logo = F1_TEAM_LOGOS[teamName];
   if (logo) {
-    const teamColors = {
-      Mercedes: "#00D2BE",
-      Ferrari: "#E80020",
-      "Red Bull": "#3671C6",
-      McLaren: "#FF8000",
-      "Racing Bulls": "#6692FF",
-      Alpine: "#FF87BC",
-      Haas: "#B6BABD",
-      Audi: "#F50537",
-      Williams: "#64C4FF",
-      "Aston Martin": "#229971",
-      Cadillac: "#E6B84A",
-    };
-    return `<span class="constructor-logo" style="--logo:url('${escapeHtml(logo)}');--team-color:${teamColors[teamName] ?? "#d9ff43"}" role="img" aria-label="${escapeHtml(teamName)}" title="${escapeHtml(teamName)}"></span>`;
+    return `<img class="constructor-logo" src="${escapeHtml(logo)}" alt="${escapeHtml(teamName)}" title="${escapeHtml(teamName)}" />`;
   }
   const text =
     teamName
