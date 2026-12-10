@@ -60,33 +60,14 @@ a {
   text-decoration: none;
 }
 
-.brand-mark {
-  display: grid;
+.brand-logo {
   width: 38px;
   height: 38px;
-  place-items: center;
-  border-radius: 12px;
-  background: var(--accent);
-  color: #111;
-  font-size: 18px;
-  font-weight: 900;
-  transform: rotate(-5deg);
-}
-
-.brand strong,
-.brand small {
-  display: block;
 }
 
 .brand strong {
   font-size: 12px;
   letter-spacing: 0.16em;
-}
-
-.brand small {
-  margin-top: 3px;
-  color: var(--muted);
-  font-size: 11px;
 }
 
 .header-actions {
@@ -145,15 +126,6 @@ a {
   animation: spin 700ms linear infinite;
 }
 
-.eyebrow {
-  margin: 0 0 12px;
-  color: var(--accent);
-  font-size: 10px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.18em;
-}
-
 .calendar-panel,
 .sport-column {
   border: 1px solid var(--line);
@@ -166,7 +138,6 @@ a {
   margin: 16px 0 10px;
 }
 
-.section-heading,
 .sport-column-heading,
 .subsection-heading {
   display: flex;
@@ -175,14 +146,12 @@ a {
   gap: 20px;
 }
 
-.section-heading h2,
 .sport-column-heading h2 {
   margin: 0;
   font-size: 25px;
   letter-spacing: -0.03em;
 }
 
-.section-note,
 .subsection-heading span {
   color: var(--muted);
   font-size: 10px;
@@ -205,10 +174,50 @@ a {
   background: rgba(255, 255, 255, 0.025);
 }
 
-.calendar-event-date {
+.calendar-event-top {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sport-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.sport-icon svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.sport-icon-nfl {
+  color: #78aaff;
+}
+
+.sport-icon-nba {
+  color: #ff7771;
+}
+
+.sport-icon-f1 {
+  color: #ffad66;
+}
+
+.calendar-event-date {
+  display: grid;
+  grid-template-columns: auto auto;
   align-items: baseline;
-  gap: 7px;
+  gap: 5px;
   color: var(--muted);
   font-size: 11px;
   text-transform: uppercase;
@@ -219,6 +228,10 @@ a {
   color: var(--ink);
   font-size: 24px;
   letter-spacing: -0.04em;
+}
+
+.calendar-event-date span {
+  font-size: 10px;
 }
 
 .calendar-event h3 {
@@ -234,6 +247,11 @@ a {
   margin: 0;
   color: var(--muted);
   font-size: 11px;
+}
+
+.calendar-event p {
+  color: var(--ink);
+  font-weight: 700;
 }
 
 .channel-chip {
@@ -308,14 +326,58 @@ a {
   border-bottom: 1px solid var(--line);
 }
 
+.team-heading {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.team-heading img {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+}
+
+.team-heading h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.f1-heading-mark {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid rgba(255, 141, 53, 0.38);
+  border-radius: 12px;
+  background: rgba(255, 141, 53, 0.1);
+  color: var(--orange);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+}
+
 .league-tag {
-  padding: 7px 10px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  place-items: center;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 999px;
+  border-radius: 11px;
   color: var(--muted);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
+}
+
+.league-tag svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
 }
 
 .status-summary {
@@ -434,21 +496,52 @@ a {
   text-align: center;
 }
 
-.odds-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+.odds-label {
   margin-top: 16px;
-  padding-top: 14px;
+  padding-top: 12px;
   border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
 }
 
-.odds-row strong {
+.odds-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+  margin-top: 8px;
+}
+
+.odds-grid-three {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.odds-grid div {
+  padding: 9px 7px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.025);
+  text-align: center;
+}
+
+.odds-grid span,
+.odds-grid strong {
+  display: block;
+}
+
+.odds-grid span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.odds-grid strong {
+  margin-top: 5px;
   color: var(--ink);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .subsection {
@@ -574,7 +667,7 @@ a {
 }
 
 .standing-row {
-  grid-template-columns: 28px 1fr auto;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
   gap: 10px;
   padding: 9px 12px;
 }
@@ -593,8 +686,38 @@ a {
   white-space: nowrap;
 }
 
+.standing-identity {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.driver-flag {
+  width: 22px;
+  height: 15px;
+  flex: 0 0 auto;
+  border-radius: 3px;
+  object-fit: cover;
+}
+
+.constructor-logo {
+  display: grid;
+  width: 27px;
+  height: 27px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--team-color) 55%, transparent);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--team-color) 14%, transparent);
+  color: var(--team-color);
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+}
+
 .standing-points {
-  color: var(--accent);
+  color: var(--ink);
   font-size: 11px;
   font-weight: 800;
 }

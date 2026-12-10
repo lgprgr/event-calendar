@@ -3,25 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta
-      name="description"
-      content="A personal Detroit sports and Formula 1 dashboard."
-    />
-    <title>My Sports Desk</title>
+    <meta name="description" content="lgprgr calendar" />
+    <title>lgprgr calendar</title>
+    <link rel="icon" href="./logo.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
     <div class="page-shell">
       <header class="site-header">
-        <a class="brand" href="#" aria-label="My Sports Desk home">
-          <span class="brand-mark">M</span>
-          <span>
-            <strong>MY SPORTS DESK</strong>
-            <small>Detroit + Formula 1</small>
-          </span>
+        <a class="brand" href="#" aria-label="lgprgr calendar home">
+          <img class="brand-logo" src="./logo.svg" alt="" />
+          <strong>lgprgr calendar</strong>
         </a>
         <div class="header-actions">
-          <span class="live-status"><i></i> Live data</span>
           <button
             class="icon-button"
             id="refresh-button"
@@ -36,14 +30,7 @@
       </header>
 
       <main>
-        <section class="calendar-panel" aria-labelledby="calendar-title">
-          <div class="section-heading">
-            <div>
-              <p class="eyebrow">At a glance</p>
-              <h2 id="calendar-title">Upcoming calendar</h2>
-            </div>
-            <p class="section-note">Green = available on my antenna</p>
-          </div>
+        <section class="calendar-panel" aria-label="Upcoming calendar">
           <div class="calendar-list" id="calendar-list">
             <div class="skeleton-row"></div>
             <div class="skeleton-row"></div>
@@ -53,11 +40,19 @@
         <section class="sports-grid" aria-label="Sports categories">
           <article class="sport-column lions-column">
             <div class="sport-column-heading">
-              <div>
-                <p class="eyebrow">National Football League</p>
+              <div class="team-heading">
+                <img
+                  src="https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/det.png"
+                  alt=""
+                />
                 <h2>Detroit Lions</h2>
               </div>
-              <span class="league-tag">NFL</span>
+              <span class="league-tag" title="NFL" aria-label="NFL">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 3c4.7 0 8.5 4 8.5 9s-3.8 9-8.5 9-8.5-4-8.5-9 3.8-9 8.5-9Z" />
+                  <path d="M8.5 5.5c2.1 1.7 4.9 1.7 7 0M8.5 18.5c2.1-1.7 4.9-1.7 7 0M12 5v14" />
+                </svg>
+              </span>
             </div>
 
             <div class="status-summary" id="lions-summary">
@@ -71,7 +66,6 @@
             <div class="subsection">
               <div class="subsection-heading">
                 <h3>Last 5 games</h3>
-                <span>Recent form</span>
               </div>
               <div class="result-list" id="lions-results">
                 <div class="skeleton-row"></div>
@@ -81,7 +75,6 @@
             <div class="subsection">
               <div class="subsection-heading">
                 <h3>Next 5 games</h3>
-                <span>Local time</span>
               </div>
               <div class="schedule-list" id="lions-schedule">
                 <div class="skeleton-row"></div>
@@ -91,11 +84,19 @@
 
           <article class="sport-column pistons-column">
             <div class="sport-column-heading">
-              <div>
-                <p class="eyebrow">National Basketball Association</p>
+              <div class="team-heading">
+                <img
+                  src="https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/det.png"
+                  alt=""
+                />
                 <h2>Detroit Pistons</h2>
               </div>
-              <span class="league-tag">NBA</span>
+              <span class="league-tag" title="NBA" aria-label="NBA">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 3c2.6 2.5 4 5.5 4 9s-1.4 6.5-4 9M12 3c-2.6 2.5-4 5.5-4 9s1.4 6.5 4 9M3.5 8.5c2.8 1.2 5.6 1.8 8.5 1.8s5.7-.6 8.5-1.8M3.5 15.5c2.8-1.2 5.6-1.8 8.5-1.8s5.7.6 8.5 1.8" />
+                </svg>
+              </span>
             </div>
 
             <div class="status-summary" id="pistons-summary">
@@ -109,7 +110,6 @@
             <div class="subsection">
               <div class="subsection-heading">
                 <h3>Last 5 games</h3>
-                <span>Recent form</span>
               </div>
               <div class="result-list" id="pistons-results">
                 <div class="skeleton-row"></div>
@@ -119,7 +119,6 @@
             <div class="subsection">
               <div class="subsection-heading">
                 <h3>Next 5 games</h3>
-                <span>Local time</span>
               </div>
               <div class="schedule-list" id="pistons-schedule">
                 <div class="skeleton-row"></div>
@@ -129,11 +128,15 @@
 
           <article class="sport-column f1-column">
             <div class="sport-column-heading">
-              <div>
-                <p class="eyebrow">World Championship</p>
+              <div class="team-heading">
+                <span class="f1-heading-mark" aria-hidden="true">F1</span>
                 <h2>Formula 1</h2>
               </div>
-              <span class="league-tag">F1</span>
+              <span class="league-tag" title="Formula 1" aria-label="Formula 1">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 7h15l-2 4H7l-2 6H2l3-10Zm10 4h6l-2 4h-6l2-4Z" />
+                </svg>
+              </span>
             </div>
 
             <div class="f1-race-feature" id="f1-feature">
@@ -143,7 +146,6 @@
             <div class="subsection">
               <div class="subsection-heading">
                 <h3>Driver standings</h3>
-                <span>Top 10</span>
               </div>
               <div class="standings-table" id="driver-standings">
                 <div class="skeleton-row"></div>
@@ -153,7 +155,6 @@
             <div class="subsection">
               <div class="subsection-heading">
                 <h3>Constructor standings</h3>
-                <span>Top 10</span>
               </div>
               <div class="standings-table" id="constructor-standings">
                 <div class="skeleton-row"></div>

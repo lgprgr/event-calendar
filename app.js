@@ -241,8 +241,7 @@ function getOdds(event) {
   if (!odds) return null;
   return {
     provider: odds.provider?.name ?? "ESPN",
-    details: odds.details ?? "Line unavailable",
-    overUnder: odds.overUnder,
+    moneyline: odds.moneyline,
   };
 }
 
@@ -320,10 +319,31 @@ function renderFeature(target, event, teamName, league) {
   const teamLogo = getTeamLogo(team?.team);
   const opponentLogo = getTeamLogo(opponent?.team);
   const opponentName = opponent?.team?.displayName ?? "Opponent TBD";
+  const teamShortName = teamName.replace("Detroit ", "");
+  const opponentShortName = opponentName.replace("Detroit ", "");
+  const homeOdds =
+    odds?.moneyline?.home?.close?.odds ?? odds?.moneyline?.home?.open?.odds;
+  const awayOdds =
+    odds?.moneyline?.away?.close?.odds ?? odds?.moneyline?.away?.open?.odds;
+  const teamOdds = team?.homeAway === "home" ? homeOdds : awayOdds;
+  const opponentOdds = team?.homeAway === "home" ? awayOdds : homeOdds;
+  const oddsGrid = odds
+    ? `
+      <div class="odds-label">Moneyline · ${escapeHtml(odds.provider)}</div>
+      <div class="odds-grid ${league === "NFL" ? "odds-grid-three" : ""}">
+        <div><span>${escapeHtml(teamShortName)}</span><strong>${escapeHtml(teamOdds ?? "—")}</strong></div>
+        ${
+          league === "NFL"
+            ? `<div><span>Draw</span><strong>—</strong></div>`
+            : ""
+        }
+        <div><span>${escapeHtml(opponentShortName)}</span><strong>${escapeHtml(opponentOdds ?? "—")}</strong></div>
+      </div>
+    `
+    : "";
 
   target.innerHTML = `
     <div class="feature-label">
-      <span>Next ${league} game</span>
       <span class="home-away-tag">${homeAway}</span>
     </div>
     <div class="team-matchup">
@@ -344,16 +364,7 @@ function renderFeature(target, event, teamName, league) {
     <span class="channel-chip ${status.available ? "available" : "unavailable"}">
       ${escapeHtml(status.label)}
     </span>
-    ${
-      odds
-        ? `<div class="odds-row">
-            <span>Odds · ${escapeHtml(odds.provider)}</span>
-            <strong>${escapeHtml(odds.details)}${
-              odds.overUnder !== undefined ? ` · O/U ${escapeHtml(odds.overUnder)}` : ""
-            }</strong>
-          </div>`
-        : ""
-    }
+    ${oddsGrid}
   `;
 }
 
@@ -467,12 +478,15 @@ function renderCalendar(events) {
             "Opponent TBD";
       return `
         <article class="calendar-event">
-          <div class="calendar-event-date">
-            <strong>${escapeHtml(date.day)}</strong>
-            ${escapeHtml(date.month)}
+          <div class="calendar-event-top">
+            ${sportIcon(sport)}
+            <div class="calendar-event-date">
+              <strong>${escapeHtml(date.day)}</strong>
+              <span>${escapeHtml(date.month)}</span>
+            </div>
           </div>
           <h3>${escapeHtml(opponent)}</h3>
-          <p>${escapeHtml(sport)} · ${escapeHtml(date.time)}</p>
+          <p>${escapeHtml(date.time)}</p>
           <span class="channel-chip ${status.available ? "available" : "unavailable"}">
             ${escapeHtml(status.label)}
           </span>
@@ -480,6 +494,29 @@ function renderCalendar(events) {
       `;
     })
     .join("");
+}
+
+function sportIcon(sport) {
+  const icons = {
+    NFL: `
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3c4.7 0 8.5 4 8.5 9s-3.8 9-8.5 9-8.5-4-8.5-9 3.8-9 8.5-9Z" />
+        <path d="M8.5 5.5c2.1 1.7 4.9 1.7 7 0M8.5 18.5c2.1-1.7 4.9-1.7 7 0M12 5v14" />
+      </svg>
+    `,
+    NBA: `
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 3c2.6 2.5 4 5.5 4 9s-1.4 6.5-4 9M12 3c-2.6 2.5-4 5.5-4 9s1.4 6.5 4 9M3.5 8.5c2.8 1.2 5.6 1.8 8.5 1.8s5.7-.6 8.5-1.8M3.5 15.5c2.8-1.2 5.6-1.8 8.5-1.8s5.7.6 8.5 1.8" />
+      </svg>
+    `,
+    F1: `
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 7h15l-2 4H7l-2 6H2l3-10Zm10 4h6l-2 4h-6l2-4Z" />
+      </svg>
+    `,
+  };
+  return `<span class="sport-icon sport-icon-${sport.toLowerCase()}">${icons[sport] ?? ""}</span>`;
 }
 
 function getF1RaceEvent(data) {
@@ -541,10 +578,21 @@ function renderF1Standings(target, entries, pointName, nameKey) {
               nameKey === "athlete"
                 ? entry.athlete?.displayName
                 : entry.team?.displayName;
+            const flag = entry.athlete?.flag?.href;
+            const teamName = nameKey === "athlete"
+              ? getDriverTeam(name)
+              : entry.team?.displayName;
             return `
               <div class="standing-row">
                 <span class="standing-rank">${escapeHtml(getStat(entry, "rank"))}</span>
-                <span class="standing-name">${escapeHtml(name ?? "TBD")}</span>
+                <span class="standing-identity">
+                  ${
+                    nameKey === "athlete"
+                      ? `${flag ? `<img class="driver-flag" src="${escapeHtml(flag)}" alt="" />` : ""}${constructorMark(teamName)}`
+                      : constructorMark(teamName)
+                  }
+                  <span class="standing-name">${escapeHtml(name ?? "TBD")}</span>
+                </span>
                 <span class="standing-points">${escapeHtml(
                   getStat(entry, pointName)
                 )} pts</span>
@@ -553,6 +601,43 @@ function renderF1Standings(target, entries, pointName, nameKey) {
           })
           .join("")
       : `<div class="error-state">Standings unavailable.</div>`;
+}
+
+function getDriverTeam(driverName) {
+  const teams = {
+    "Kimi Antonelli": "Mercedes",
+    "Max Verstappen": "Red Bull",
+    "George Russell": "Mercedes",
+    "Lando Norris": "McLaren",
+    "Lewis Hamilton": "Ferrari",
+    "Charles Leclerc": "Ferrari",
+    "Oscar Piastri": "McLaren",
+    "Isack Hadjar": "Racing Bulls",
+    "Liam Lawson": "Racing Bulls",
+    "Pierre Gasly": "Alpine",
+  };
+  return teams[driverName] ?? "";
+}
+
+function constructorMark(teamName) {
+  const marks = {
+    Mercedes: ["ME", "#00D2BE"],
+    Ferrari: ["FE", "#E80020"],
+    "Red Bull": ["RB", "#3671C6"],
+    McLaren: ["MC", "#FF8000"],
+    "Racing Bulls": ["RB", "#6692FF"],
+    Alpine: ["AL", "#FF87BC"],
+    Haas: ["HA", "#B6BABD"],
+    Audi: ["AU", "#F50537"],
+    Williams: ["WI", "#64C4FF"],
+    "Aston Martin": ["AM", "#229971"],
+    Cadillac: ["CA", "#E6B84A"],
+  };
+  const [text, color] = marks[teamName] ?? [
+    teamName?.split(/\s+/).map((word) => word[0]).join("").slice(0, 2).toUpperCase(),
+    "#d9ff43",
+  ];
+  return `<span class="constructor-logo" style="--team-color:${color}" title="${escapeHtml(teamName)}" aria-label="${escapeHtml(teamName)}">${escapeHtml(text)}</span>`;
 }
 
 function setErrorState(error) {
