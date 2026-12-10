@@ -39,7 +39,7 @@ a {
 }
 
 .page-shell {
-  width: min(1380px, calc(100% - 40px));
+  width: min(1180px, calc(100% - 32px));
   margin: 0 auto;
   padding-bottom: 56px;
 }
@@ -145,14 +145,6 @@ a {
   animation: spin 700ms linear infinite;
 }
 
-.hero {
-  display: grid;
-  grid-template-columns: 1fr 330px;
-  align-items: end;
-  gap: 48px;
-  padding: 68px 0 48px;
-}
-
 .eyebrow {
   margin: 0 0 12px;
   color: var(--accent);
@@ -162,38 +154,16 @@ a {
   letter-spacing: 0.18em;
 }
 
-.hero h1 {
-  margin: 0;
-  max-width: 900px;
-  font-size: clamp(48px, 6vw, 84px);
-  line-height: 0.94;
-  letter-spacing: -0.065em;
-}
-
-.hero h1 em {
-  color: var(--muted);
-  font-family: Georgia, "Times New Roman", serif;
-  font-weight: 400;
-}
-
-.hero-copy {
-  margin: 0 0 8px;
-  color: var(--muted);
-  font-size: 15px;
-  line-height: 1.65;
-}
-
 .calendar-panel,
-.sport-column,
-.footer-strip {
+.sport-column {
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--panel);
 }
 
 .calendar-panel {
-  padding: 28px;
-  margin-bottom: 16px;
+  padding: 20px;
+  margin: 16px 0 10px;
 }
 
 .section-heading,
@@ -224,7 +194,7 @@ a {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 10px;
-  margin-top: 24px;
+  margin-top: 16px;
 }
 
 .calendar-event {
@@ -304,31 +274,14 @@ a {
   background: var(--red);
 }
 
-.antenna-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  margin-top: 18px;
-  padding-top: 18px;
-  border-top: 1px solid var(--line);
-}
-
-.antenna-list span {
-  padding: 6px 9px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 999px;
-  color: var(--muted);
-  font-size: 10px;
-}
-
 .sports-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  gap: 10px;
 }
 
 .sport-column {
-  padding: 24px;
+  padding: 18px;
   min-width: 0;
 }
 
@@ -351,7 +304,7 @@ a {
 }
 
 .sport-column-heading {
-  padding-bottom: 22px;
+  padding-bottom: 16px;
   border-bottom: 1px solid var(--line);
 }
 
@@ -369,7 +322,7 @@ a {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
-  margin: 18px 0;
+  margin: 12px 0;
 }
 
 .summary-stat {
@@ -499,7 +452,7 @@ a {
 }
 
 .subsection {
-  margin-top: 24px;
+  margin-top: 18px;
 }
 
 .subsection-heading {
@@ -684,21 +637,6 @@ a {
   animation: shimmer 1.4s ease infinite;
 }
 
-.footer-strip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  margin-top: 16px;
-  padding: 22px 28px;
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.footer-strip p {
-  margin: 0;
-}
-
 @keyframes spin {
   to {
     transform: rotate(360deg);
@@ -738,15 +676,6 @@ a {
 }
 
 @media (max-width: 760px) {
-  .hero {
-    grid-template-columns: 1fr;
-    gap: 28px;
-  }
-
-  .hero-copy {
-    max-width: 520px;
-  }
-
   .calendar-list {
     grid-template-columns: 1fr;
   }
@@ -774,14 +703,6 @@ a {
     display: none;
   }
 
-  .hero {
-    padding: 54px 0 40px;
-  }
-
-  .hero h1 {
-    font-size: clamp(43px, 14vw, 64px);
-  }
-
   .calendar-panel,
   .sport-column {
     padding: 20px;
@@ -796,8 +717,4 @@ a {
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .footer-strip {
-    align-items: flex-start;
-    flex-direction: column;
-  }
 }

@@ -37,7 +37,6 @@ const CONFIG = {
 
 const elements = {
   calendar: document.querySelector("#calendar-list"),
-  antenna: document.querySelector("#antenna-list"),
   lionsSummary: document.querySelector("#lions-summary"),
   lionsFeature: document.querySelector("#lions-feature"),
   lionsResults: document.querySelector("#lions-results"),
@@ -49,7 +48,6 @@ const elements = {
   f1Feature: document.querySelector("#f1-feature"),
   driverStandings: document.querySelector("#driver-standings"),
   constructorStandings: document.querySelector("#constructor-standings"),
-  updated: document.querySelector("#last-updated"),
   refreshButton: document.querySelector("#refresh-button"),
 };
 
@@ -247,6 +245,7 @@ function getOdds(event) {
 }
 
 function mergeOdds(scheduleData, oddsData) {
+  if (!scheduleData || !oddsData) return scheduleData;
   const oddsById = new Map(
     (oddsData.events ?? []).map((event) => [event.id, event])
   );
@@ -276,12 +275,6 @@ function getResult(event, teamName) {
         ? `${teamScore}-${opponentScore}`
         : "—",
   };
-}
-
-function renderAntennaList() {
-  elements.antenna.innerHTML = CONFIG.antennaChannels
-    .map((channel) => `<span>${escapeHtml(channel)}</span>`)
-    .join("");
 }
 
 function renderSummary(target, entry, teamName, league, cupStatus = null) {
@@ -357,7 +350,7 @@ function renderFeature(target, event, teamName, league) {
               odds.overUnder !== undefined ? ` · O/U ${escapeHtml(odds.overUnder)}` : ""
             }</strong>
           </div>`
-        : `<div class="odds-row"><span>Odds unavailable</span><strong>Check closer to game</strong></div>`
+        : ""
     }
   `;
 }
@@ -505,14 +498,12 @@ function getF1RaceEvent(data) {
 
 function renderF1Feature(raceInfo) {
   if (!raceInfo) {
-    elements.f1Feature.innerHTML = `
-      <div class="feature-label"><span>Next Formula 1 race</span></div>
-      <h3>Schedule not yet available</h3>
-      <p class="feature-meta">The next Formula 1 calendar has not been published by ESPN.</p>
-    `;
+    elements.f1Feature.innerHTML = "";
+    elements.f1Feature.hidden = true;
     return;
   }
 
+  elements.f1Feature.hidden = false;
   const { event, race } = raceInfo;
   const date = getDateParts(race.date);
   const status = channelStatus({ competitions: [race] });
@@ -589,16 +580,7 @@ async function loadDashboard() {
   elements.refreshButton.disabled = true;
 
   try {
-    const [
-      nflSchedule,
-      nbaSchedule,
-      nflOddsSchedule,
-      nbaOddsSchedule,
-      f1Schedule,
-      nflStandings,
-      nbaStandings,
-      f1Standings,
-    ] = await Promise.all([
+    const results = await Promise.allSettled([
       fetchJson(CONFIG.endpoints.nflSchedule),
       fetchJson(CONFIG.endpoints.nbaSchedule),
       fetchJson(CONFIG.endpoints.nflOddsSchedule),
@@ -609,52 +591,85 @@ async function loadDashboard() {
       fetchJson(CONFIG.endpoints.f1Standings),
     ]);
 
+    const [
+      nflSchedule,
+      nbaSchedule,
+      nflOddsSchedule,
+      nbaOddsSchedule,
+      f1Schedule,
+      nflStandings,
+      nbaStandings,
+      f1Standings,
+    ] = results.map((result) =>
+      result.status === "fulfilled" ? result.value : null
+    );
+
     mergeOdds(nflSchedule, nflOddsSchedule);
     mergeOdds(nbaSchedule, nbaOddsSchedule);
 
-    const lionsUpcoming = getUpcomingEvents(nflSchedule, CONFIG.teams.nfl);
-    const pistonsUpcoming = getUpcomingEvents(nbaSchedule, CONFIG.teams.nba);
-    const lionsRecent = getRecentEvents(nflSchedule, CONFIG.teams.nfl);
-    const pistonsRecent = getRecentEvents(nbaSchedule, CONFIG.teams.nba);
-    const lionsEntry = findTeamEntry(nflStandings, CONFIG.teams.nfl);
-    const pistonsEntry = findTeamEntry(nbaStandings, CONFIG.teams.nba);
-    const f1Race = getF1RaceEvent(f1Schedule);
-    const driverCategory = getStandingCategory(f1Standings, "Driver Standings");
-    const constructorCategory = getStandingCategory(
-      f1Standings,
-      "Constructor Standings"
-    );
+    const lionsUpcoming = nflSchedule
+      ? getUpcomingEvents(nflSchedule, CONFIG.teams.nfl)
+      : [];
+    const pistonsUpcoming = nbaSchedule
+      ? getUpcomingEvents(nbaSchedule, CONFIG.teams.nba)
+      : [];
+    const lionsRecent = nflSchedule
+      ? getRecentEvents(nflSchedule, CONFIG.teams.nfl)
+      : [];
+    const pistonsRecent = nbaSchedule
+      ? getRecentEvents(nbaSchedule, CONFIG.teams.nba)
+      : [];
+    const lionsEntry = nflStandings
+      ? findTeamEntry(nflStandings, CONFIG.teams.nfl)
+      : null;
+    const pistonsEntry = nbaStandings
+      ? findTeamEntry(nbaStandings, CONFIG.teams.nba)
+      : null;
+    const f1Race = f1Schedule ? getF1RaceEvent(f1Schedule) : null;
+    const driverCategory = f1Standings
+      ? getStandingCategory(f1Standings, "Driver Standings")
+      : null;
+    const constructorCategory = f1Standings
+      ? getStandingCategory(f1Standings, "Constructor Standings")
+      : null;
 
-    renderAntennaList();
-    renderSummary(
-      elements.lionsSummary,
-      lionsEntry,
-      CONFIG.teams.nfl,
-      "NFL"
-    );
-    renderSummary(
-      elements.pistonsSummary,
-      pistonsEntry,
-      CONFIG.teams.nba,
-      "NBA",
-      getCupStatus(getTeamEvents(nbaSchedule))
-    );
-    renderFeature(
-      elements.lionsFeature,
-      lionsUpcoming[0],
-      CONFIG.teams.nfl,
-      "NFL"
-    );
-    renderFeature(
-      elements.pistonsFeature,
-      pistonsUpcoming[0],
-      CONFIG.teams.nba,
-      "NBA"
-    );
-    renderRecent(elements.lionsResults, lionsRecent, CONFIG.teams.nfl);
-    renderRecent(elements.pistonsResults, pistonsRecent, CONFIG.teams.nba);
-    renderSchedule(elements.lionsSchedule, lionsUpcoming, CONFIG.teams.nfl);
-    renderSchedule(elements.pistonsSchedule, pistonsUpcoming, CONFIG.teams.nba);
+    if (nflStandings) {
+      renderSummary(
+        elements.lionsSummary,
+        lionsEntry,
+        CONFIG.teams.nfl,
+        "NFL"
+      );
+    }
+    if (nbaStandings) {
+      renderSummary(
+        elements.pistonsSummary,
+        pistonsEntry,
+        CONFIG.teams.nba,
+        "NBA",
+        nbaSchedule ? getCupStatus(getTeamEvents(nbaSchedule)) : null
+      );
+    }
+    if (nflSchedule) {
+      renderFeature(
+        elements.lionsFeature,
+        lionsUpcoming[0],
+        CONFIG.teams.nfl,
+        "NFL"
+      );
+      renderRecent(elements.lionsResults, lionsRecent, CONFIG.teams.nfl);
+      renderSchedule(elements.lionsSchedule, lionsUpcoming, CONFIG.teams.nfl);
+    }
+    if (nbaSchedule) {
+      renderFeature(
+        elements.pistonsFeature,
+        pistonsUpcoming[0],
+        CONFIG.teams.nba,
+        "NBA"
+      );
+      renderRecent(elements.pistonsResults, pistonsRecent, CONFIG.teams.nba);
+      renderSchedule(elements.pistonsSchedule, pistonsUpcoming, CONFIG.teams.nba);
+    }
 
     const calendarEvents = [
       ...lionsUpcoming.map((event) => ({
@@ -674,24 +689,42 @@ async function loadDashboard() {
       .sort((a, b) => new Date(a.event.date) - new Date(b.event.date))
       .slice(0, 5);
     renderCalendar(calendarEvents);
-    renderF1Feature(f1Race);
-    renderF1Standings(
-      elements.driverStandings,
-      findStandingEntries(driverCategory),
-      "championshipPts",
-      "athlete"
-    );
-    renderF1Standings(
-      elements.constructorStandings,
-      findStandingEntries(constructorCategory),
-      "points",
-      "team"
-    );
+    if (f1Schedule) renderF1Feature(f1Race);
+    if (driverCategory) {
+      renderF1Standings(
+        elements.driverStandings,
+        findStandingEntries(driverCategory),
+        "championshipPts",
+        "athlete"
+      );
+    }
+    if (constructorCategory) {
+      renderF1Standings(
+        elements.constructorStandings,
+        findStandingEntries(constructorCategory),
+        "points",
+        "team"
+      );
+    }
 
-    elements.updated.textContent = `Updated ${new Intl.DateTimeFormat("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-    }).format(new Date())}`;
+    const failed = results.filter((result) => result.status === "rejected");
+    if (failed.length > 0) {
+      const failedTargets = [
+        !nflSchedule && elements.lionsFeature,
+        !nflSchedule && elements.lionsResults,
+        !nflSchedule && elements.lionsSchedule,
+        !nbaSchedule && elements.pistonsFeature,
+        !nbaSchedule && elements.pistonsResults,
+        !nbaSchedule && elements.pistonsSchedule,
+        !nflStandings && elements.lionsSummary,
+        !nbaStandings && elements.pistonsSummary,
+        !f1Standings && elements.driverStandings,
+        !f1Standings && elements.constructorStandings,
+      ].filter(Boolean);
+      failedTargets.forEach((target) => {
+        target.innerHTML = `<div class="error-state">Live data unavailable. Try refreshing.</div>`;
+      });
+    }
   } catch (error) {
     setErrorState(error);
   } finally {
@@ -701,5 +734,4 @@ async function loadDashboard() {
 }
 
 elements.refreshButton.addEventListener("click", loadDashboard);
-renderAntennaList();
 loadDashboard();
