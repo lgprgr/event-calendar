@@ -28,16 +28,16 @@ const CONFIG = {
 };
 
 const F1_TEAM_LOGOS = {
-  Mercedes: "./logo-mercedes.webp",
+  Mercedes: "./logo-mercedes-white.webp",
   Ferrari: "./logo-ferrari.webp",
   "Red Bull": "./logo-red-bull.webp",
   McLaren: "./logo-mclaren.webp",
   "Racing Bulls": "./logo-racingbulls.webp",
   Alpine: "./logo-alpine.webp",
   Haas: "./logo-haas.webp",
-  Audi: "./logo-audi.webp",
+  Audi: "./logo-audi-white.webp",
   Williams: "./logo-williams.webp",
-  "Aston Martin": "./logo-aston-martin.webp",
+  "Aston Martin": "./logo-aston-martin-white.webp",
   Cadillac: "./logo-cadillac.webp",
 };
 
@@ -252,6 +252,22 @@ function getEventType(event) {
   return "League";
 }
 
+function getCupRecord(events) {
+  const completedCupGames = events.filter((event) => {
+    const competition = getEventCompetition(event);
+    const isCup = competition?.notes?.some((note) =>
+      note.headline?.includes("NBA Cup")
+    );
+    return isCup && competition?.status?.type?.completed === true;
+  });
+  const wins = completedCupGames.filter(
+    (event) => getEventTeams(event, CONFIG.teams.nba).team?.winner
+  ).length;
+  return completedCupGames.length > 0
+    ? `${wins}-${completedCupGames.length - wins}`
+    : "—";
+}
+
 function homeAwayTag(location) {
   const normalized = location.toLowerCase();
   return `<span class="home-away-tag ${normalized}">${location}</span>`;
@@ -338,10 +354,9 @@ function getResult(event, teamName) {
   };
 }
 
-function renderSummary(target, entry, teamName, league) {
+function renderSummary(target, entry, teamName, league, thirdMetric) {
   const record = getStat(entry, "overall");
   const seed = getStat(entry, "playoffSeed");
-  const streak = getStat(entry, "streak");
   const category = league === "NFL" ? "Playoff seed" : "Playoff position";
 
   target.innerHTML = `
@@ -354,8 +369,8 @@ function renderSummary(target, entry, teamName, league) {
       <span>${category}</span>
     </div>
     <div class="summary-stat">
-      <strong>${escapeHtml(streak)}</strong>
-      <span>Current streak</span>
+      <strong>${escapeHtml(thirdMetric?.value ?? "—")}</strong>
+      <span>${escapeHtml(thirdMetric?.label ?? "Team metric")}</span>
     </div>
   `;
 }
@@ -746,7 +761,11 @@ async function loadDashboard() {
         elements.lionsSummary,
         lionsEntry,
         CONFIG.teams.nfl,
-        "NFL"
+        "NFL",
+        {
+          value: getStat(lionsEntry, "vs. Div."),
+          label: "Division record",
+        }
       );
     }
     if (nbaStandings) {
@@ -754,7 +773,11 @@ async function loadDashboard() {
         elements.pistonsSummary,
         pistonsEntry,
         CONFIG.teams.nba,
-        "NBA"
+        "NBA",
+        {
+          value: nbaSchedule ? getCupRecord(getTeamEvents(nbaSchedule)) : "—",
+          label: "Cup record",
+        }
       );
     }
     if (nflSchedule) {
