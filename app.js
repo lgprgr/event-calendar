@@ -29,27 +29,27 @@ const CONFIG = {
 
 const F1_TEAM_LOGOS = {
   Mercedes:
-    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/mercedes/2026mercedeslogowhite.webp",
+    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/mercedes/2026mercedeslogo.webp",
   Ferrari:
-    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/ferrari/2026ferrarilogowhite.webp",
+    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/ferrari/2026ferrarilogo.webp",
   "Red Bull":
-    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/redbullracing/2026redbullracinglogowhite.webp",
+    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/redbullracing/2026redbullracinglogo.webp",
   McLaren:
-    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/mclaren/2026mclarenlogowhite.webp",
+    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/mclaren/2026mclarenlogo.webp",
   "Racing Bulls":
-    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/racingbulls/2026racingbullslogowhite.webp",
+    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/racingbulls/2026racingbullslogo.webp",
   Alpine:
-    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/alpine/2026alpinelogowhite.webp",
+    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/alpine/2026alpinelogo.webp",
   Haas:
-    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/haasf1team/2026haasf1teamlogowhite.webp",
+    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/haasf1team/2026haasf1teamlogo.webp",
   Audi:
-    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/audi/2026audilogowhite.webp",
+    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/audi/2026audilogo.webp",
   Williams:
-    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/williams/2026williamslogowhite.webp",
+    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/williams/2026williamslogo.webp",
   "Aston Martin":
-    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/astonmartin/2026astonmartinlogowhite.webp",
+    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/astonmartin/2026astonmartinlogo.webp",
   Cadillac:
-    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/cadillac/2026cadillaclogowhite.webp",
+    "https://media.formula1.com/image/upload/c_lfill,w_48/q_auto/v1740000001/common/f1/2026/cadillac/2026cadillaclogo.webp",
 };
 
 const elements = {
@@ -205,11 +205,29 @@ function channelStatus(event) {
   if (names.length === 0) {
     return { label: "No TV listed", available: false };
   }
+
   const label = names.join(" / ");
   return {
     label,
     available: names.some(matchAntennaChannel),
   };
+}
+
+function shortChannelLabel(label) {
+  const normalized = normalizeChannel(label);
+  if (normalized.includes("no tv")) return "No TV";
+  if (normalized.includes("fox")) return "FOX";
+  if (normalized.includes("nbc")) return "NBC";
+  if (normalized.includes("abc")) return "ABC";
+  if (normalized.includes("cbs")) return "CBS";
+  if (normalized.includes("dazn")) return "DAZN";
+  if (normalized.includes("whtv")) return "WHTV";
+  if (normalized.includes("pbs")) return "PBS";
+  if (normalized.includes("ion")) return "ION";
+  if (normalized.includes("wadl")) return "WADL";
+  if (normalized.includes("arizona") || normalized.includes("3tv")) return "3TV";
+  if (normalized.includes("espn")) return "ESPN";
+  return label.split("/")[0].trim().slice(0, 8);
 }
 
 function formatDate(dateString, options) {
@@ -227,6 +245,27 @@ function getDateParts(dateString) {
       minute: "2-digit",
     }),
   };
+}
+
+function getEventType(event) {
+  const notes =
+    getEventCompetition(event)?.notes?.map((note) => note.headline ?? "") ?? [];
+  const noteText = notes.join(" ").toLowerCase();
+  if (noteText.includes("nba cup")) return "Cup";
+  if (noteText.includes("flex")) return "Flex";
+  if (noteText.includes("munich") || noteText.includes("international")) {
+    return "Intl";
+  }
+  const seasonName = event.seasonType?.name?.toLowerCase() ?? "";
+  if (seasonName.includes("postseason") || seasonName.includes("playoff")) {
+    return "Playoff";
+  }
+  return "League";
+}
+
+function homeAwayTag(location) {
+  const normalized = location.toLowerCase();
+  return `<span class="home-away-tag ${normalized}">${location}</span>`;
 }
 
 function getTeamEvents(data) {
@@ -310,7 +349,7 @@ function getResult(event, teamName) {
   };
 }
 
-function renderSummary(target, entry, teamName, league, cupStatus = null) {
+function renderSummary(target, entry, teamName, league) {
   const record = getStat(entry, "overall");
   const seed = getStat(entry, "playoffSeed");
   const streak = getStat(entry, "streak");
@@ -329,11 +368,6 @@ function renderSummary(target, entry, teamName, league, cupStatus = null) {
       <strong>${escapeHtml(streak)}</strong>
       <span>Current streak</span>
     </div>
-    ${
-      cupStatus
-        ? `<div class="cup-status"><strong>NBA Cup:</strong> ${escapeHtml(cupStatus)}</div>`
-        : ""
-    }
   `;
 }
 
@@ -393,8 +427,8 @@ function renderFeature(target, event, teamName, league) {
     <p class="feature-meta">${escapeHtml(date.month)} ${escapeHtml(date.day)} · ${escapeHtml(
       getEventCompetition(event)?.venue?.fullName ?? "Venue TBD"
     )}</p>
-    <span class="channel-chip ${status.available ? "available" : "unavailable"}">
-      ${escapeHtml(status.label)}
+    <span class="channel-chip ${status.available ? "available" : "unavailable"}" title="${escapeHtml(status.label)}">
+      ${escapeHtml(shortChannelLabel(status.label))}
     </span>
     ${oddsGrid}
   `;
@@ -411,14 +445,20 @@ function renderRecent(target, events, teamName) {
       const result = getResult(event, teamName);
       const date = getDateParts(event.date);
       const resultClass = result.result === "W" ? "win" : "loss";
+      const location =
+        getEventTeams(event, teamName).team?.homeAway === "home"
+          ? "Home"
+          : "Away";
       return `
         <div class="result-row">
           <span class="result-letter ${resultClass}">${result.result}</span>
           <div class="result-copy">
             <strong>${escapeHtml(result.opponent)}</strong>
-            <span>${escapeHtml(date.month)} ${escapeHtml(date.day)} · ${
-              getEventTeams(event, teamName).team?.homeAway === "home" ? "Home" : "Away"
-            }</span>
+            <span>${escapeHtml(date.month)} ${escapeHtml(date.day)}</span>
+            <span class="row-details">
+              <span class="event-type-tag">${escapeHtml(getEventType(event))}</span>
+              ${homeAwayTag(location)}
+            </span>
           </div>
           <span class="result-score">${escapeHtml(result.score)}</span>
         </div>
@@ -447,50 +487,19 @@ function renderSchedule(target, events, teamName) {
           </div>
           <div class="schedule-copy">
             <strong>${escapeHtml(opponent?.team?.displayName ?? "Opponent TBD")}</strong>
-            <span>${escapeHtml(date.time)} · ${location}</span>
+            <span>${escapeHtml(date.time)}</span>
+            <span class="row-details">
+              <span class="event-type-tag">${escapeHtml(getEventType(event))}</span>
+              ${homeAwayTag(location)}
+            </span>
           </div>
-          <span class="schedule-channel ${status.available ? "available" : "unavailable"}">
-            ${escapeHtml(status.label)}
+          <span class="schedule-channel ${status.available ? "available" : "unavailable"}" title="${escapeHtml(status.label)}">
+            ${escapeHtml(shortChannelLabel(status.label))}
           </span>
         </div>
       `;
     })
     .join("");
-}
-
-function getCupStatus(events) {
-  const cupEvents = events.filter((event) =>
-    getEventCompetition(event)?.notes?.some((note) =>
-      note.headline?.includes("NBA Cup")
-    )
-  );
-  const completed = cupEvents.filter(
-    (event) => getEventCompetition(event)?.status?.type?.completed === true
-  );
-  const groupGames = completed.filter((event) =>
-    getEventCompetition(event)?.notes?.some((note) =>
-      note.headline?.includes("Group Play")
-    )
-  );
-  const wins = groupGames.filter(
-    (event) => getEventTeams(event, CONFIG.teams.nba).team?.winner
-  ).length;
-  const losses = groupGames.length - wins;
-  const quarterfinal = completed.find((event) =>
-    getEventCompetition(event)?.notes?.some((note) =>
-      note.headline?.includes("Quarterfinal")
-    )
-  );
-  const quarterfinalWon =
-    quarterfinal &&
-    getEventTeams(quarterfinal, CONFIG.teams.nba).team?.winner;
-  const stage = quarterfinal
-    ? quarterfinalWon
-      ? "Semifinals"
-      : "Eliminated in quarterfinals"
-    : "Group play";
-
-  return `${wins}-${losses} group record · ${stage}`;
 }
 
 function renderCalendar(events) {
@@ -499,41 +508,94 @@ function renderCalendar(events) {
     return;
   }
 
-  elements.calendar.innerHTML = events
-    .map(({ event, sport, teamName }) => {
-      const date = getDateParts(event.date);
-      const status = channelStatus(event);
-      const opponent =
-        sport === "F1"
-          ? event.name
-          : getEventTeams(event, teamName).opponent?.team?.displayName ??
-            "Opponent TBD";
-      const homeAway =
-        sport === "F1"
-          ? null
-          : getEventTeams(event, teamName).team?.homeAway;
-      return `
-        <article class="calendar-event">
-          <div class="calendar-event-top">
-            ${sportIcon(sport)}
-            <div class="calendar-event-date">
-              <strong>${escapeHtml(date.day)}</strong>
-              <span>${escapeHtml(date.month)}</span>
-            </div>
-          </div>
-          <p class="calendar-event-time">${escapeHtml(date.time)}</p>
-          <h3>${escapeHtml(opponent)}</h3>
-          <div class="calendar-event-footer">
-            <span class="channel-chip ${status.available ? "available" : "unavailable"}">
-              ${escapeHtml(status.label)}
-            </span>
+  const byMonth = new Map();
+  for (const item of events) {
+    const date = new Date(item.event.date);
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    if (!byMonth.has(key)) byMonth.set(key, []);
+    byMonth.get(key).push(item);
+  }
+
+  elements.calendar.innerHTML = [...byMonth.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([monthKey, monthEvents]) => {
+      const [year, month] = monthKey.split("-").map(Number);
+      const firstDay = new Date(year, month - 1, 1).getDay();
+      const daysInMonth = new Date(year, month, 0).getDate();
+      const eventsByDay = new Map();
+      for (const item of monthEvents) {
+        const date = new Date(item.event.date);
+        const day = date.getDate();
+        if (!eventsByDay.has(day)) eventsByDay.set(day, []);
+        eventsByDay.get(day).push(item);
+      }
+
+      const dayCells = [];
+      for (let index = 0; index < firstDay; index += 1) {
+        dayCells.push(`<div class="calendar-empty-day"></div>`);
+      }
+      for (let day = 1; day <= daysInMonth; day += 1) {
+        const dayEvents = eventsByDay.get(day) ?? [];
+        dayCells.push(`
+          <div class="calendar-day ${dayEvents.length > 0 ? "has-events" : ""}">
+            <span class="calendar-day-number">${day}</span>
             ${
-              homeAway
-                ? `<span class="home-away-tag ${homeAway}">${homeAway === "home" ? "Home" : "Away"}</span>`
+              dayEvents.length > 0
+                ? `<div class="calendar-day-events">${dayEvents
+                    .map(({ event, sport, teamName }) => {
+                      const date = getDateParts(event.date);
+                      const status = channelStatus(event);
+                      const opponent =
+                        sport === "F1"
+                          ? event.name
+                          : getEventTeams(event, teamName).opponent?.team?.displayName ??
+                            "Opponent TBD";
+                      const homeAway =
+                        sport === "F1"
+                          ? null
+                          : getEventTeams(event, teamName).team?.homeAway;
+                      return `
+                        <article class="calendar-event">
+                          <div class="calendar-event-top">
+                            ${sportIcon(sport)}
+                            <span class="calendar-event-time">${escapeHtml(date.time)}</span>
+                          </div>
+                          <h3>${escapeHtml(opponent)}</h3>
+                          <div class="calendar-event-footer">
+                            <span class="channel-chip ${status.available ? "available" : "unavailable"}" title="${escapeHtml(status.label)}">
+                              ${escapeHtml(shortChannelLabel(status.label))}
+                            </span>
+                            ${
+                              homeAway
+                                ? homeAwayTag(homeAway === "home" ? "Home" : "Away")
+                                : ""
+                            }
+                          </div>
+                        </article>
+                      `;
+                    })
+                    .join("")}</div>`
                 : ""
             }
           </div>
-        </article>
+        `);
+      }
+
+      return `
+        <section class="calendar-month">
+          <h3>${escapeHtml(
+            new Intl.DateTimeFormat("en-US", {
+              month: "long",
+              year: "numeric",
+            }).format(new Date(year, month - 1, 1))
+          )}</h3>
+          <div class="calendar-weekdays" aria-hidden="true">
+            ${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+              .map((weekday) => `<span>${weekday}</span>`)
+              .join("")}
+          </div>
+          <div class="calendar-month-grid">${dayCells.join("")}</div>
+        </section>
       `;
     })
     .join("");
@@ -585,8 +647,8 @@ function renderF1Feature(raceInfo) {
     <p class="feature-meta">${escapeHtml(date.month)} ${escapeHtml(date.day)} · ${
       escapeHtml(race.venue?.fullName ?? "Circuit TBD")
     }</p>
-    <span class="channel-chip ${status.available ? "available" : "unavailable"}">
-      ${escapeHtml(status.label)}
+    <span class="channel-chip ${status.available ? "available" : "unavailable"}" title="${escapeHtml(status.label)}">
+      ${escapeHtml(shortChannelLabel(status.label))}
     </span>
   `;
 }
@@ -617,7 +679,7 @@ function renderF1Standings(target, entries, pointName, nameKey) {
                 <span class="standing-identity">
                   ${
                     nameKey === "athlete"
-                      ? `${flag ? `<img class="driver-flag" src="${escapeHtml(flag)}" alt="" />` : ""}${constructorMark(teamName)}`
+                      ? `${constructorMark(teamName)}${flag ? `<img class="driver-flag" src="${escapeHtml(flag)}" alt="" />` : ""}`
                       : constructorMark(teamName)
                   }
                   <span class="standing-name">${escapeHtml(name ?? "TBD")}</span>
@@ -651,7 +713,20 @@ function getDriverTeam(driverName) {
 function constructorMark(teamName) {
   const logo = F1_TEAM_LOGOS[teamName];
   if (logo) {
-    return `<img class="constructor-logo" src="${logo}" alt="${escapeHtml(teamName)}" title="${escapeHtml(teamName)}" />`;
+    const teamColors = {
+      Mercedes: "#00D2BE",
+      Ferrari: "#E80020",
+      "Red Bull": "#3671C6",
+      McLaren: "#FF8000",
+      "Racing Bulls": "#6692FF",
+      Alpine: "#FF87BC",
+      Haas: "#B6BABD",
+      Audi: "#F50537",
+      Williams: "#64C4FF",
+      "Aston Martin": "#229971",
+      Cadillac: "#E6B84A",
+    };
+    return `<span class="constructor-logo" style="--logo:url('${escapeHtml(logo)}');--team-color:${teamColors[teamName] ?? "#d9ff43"}" role="img" aria-label="${escapeHtml(teamName)}" title="${escapeHtml(teamName)}"></span>`;
   }
   const text =
     teamName
@@ -756,8 +831,7 @@ async function loadDashboard() {
         elements.pistonsSummary,
         pistonsEntry,
         CONFIG.teams.nba,
-        "NBA",
-        nbaSchedule ? getCupStatus(getTeamEvents(nbaSchedule)) : null
+        "NBA"
       );
     }
     if (nflSchedule) {
@@ -796,8 +870,7 @@ async function loadDashboard() {
         ? [{ event: f1Race.event, sport: "F1", teamName: "Formula 1" }]
         : []),
     ]
-      .sort((a, b) => new Date(a.event.date) - new Date(b.event.date))
-      .slice(0, 5);
+      .sort((a, b) => new Date(a.event.date) - new Date(b.event.date));
     renderCalendar(calendarEvents);
     if (f1Schedule) renderF1Feature(f1Race);
     if (driverCategory) {

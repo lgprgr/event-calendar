@@ -13,8 +13,16 @@
   --radius-md: 18px;
 }
 
+.calendar-month {
+  overflow-x: auto;
+}
+
 * {
   box-sizing: border-box;
+}
+
+.calendar-month-grid {
+  min-width: 700px;
 }
 
 html {
@@ -161,16 +169,91 @@ a {
 
 .calendar-list {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(520px, 1fr));
   gap: 10px;
   margin-top: 16px;
 }
 
-.calendar-event {
+.calendar-month {
   min-width: 0;
-  padding: 16px;
+  padding: 14px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.022);
+}
+
+.calendar-month h3 {
+  margin: 0 0 12px;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+}
+
+.calendar-weekdays,
+.calendar-month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.calendar-weekdays {
+  margin-bottom: 5px;
+}
+
+.calendar-weekdays span {
+  color: var(--muted);
+  font-size: 9px;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.calendar-empty-day,
+.calendar-day {
+  min-width: 0;
+  border-radius: 10px;
+}
+
+.calendar-empty-day {
+  min-height: 42px;
+  background: rgba(255, 255, 255, 0.014);
+}
+
+.calendar-day {
+  min-height: 42px;
+  padding: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.055);
+  background: rgba(255, 255, 255, 0.018);
+}
+
+.calendar-day.has-events {
+  min-height: 132px;
+  border-color: rgba(255, 255, 255, 0.13);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.calendar-day-number {
+  display: block;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+  text-align: right;
+}
+
+.calendar-day.has-events .calendar-day-number {
+  color: var(--ink);
+}
+
+.calendar-day-events {
+  display: grid;
+  gap: 6px;
+  margin-top: 5px;
+}
+
+.calendar-event {
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
   background: rgba(255, 255, 255, 0.025);
 }
 
@@ -186,9 +269,6 @@ a {
   width: 34px;
   height: 34px;
   place-items: center;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 11px;
-  background: rgba(255, 255, 255, 0.045);
 }
 
 .sport-icon img {
@@ -197,41 +277,21 @@ a {
   object-fit: contain;
 }
 
-.calendar-event-date {
-  display: grid;
-  grid-template-columns: auto auto;
-  align-items: baseline;
-  gap: 5px;
-  color: var(--muted);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-
-.calendar-event-date strong {
-  color: var(--ink);
-  font-size: 24px;
-  letter-spacing: -0.04em;
-}
-
-.calendar-event-date span {
-  font-size: 10px;
-}
-
 .calendar-event h3 {
-  margin: 14px 0 8px;
+  margin: 7px 0 5px;
   overflow: hidden;
-  font-size: 14px;
+  font-size: 11px;
   line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .calendar-event-time {
-  margin: 12px 0 0;
+  margin: 0;
   color: var(--ink);
-  font-size: 13px;
+  font-size: 9px;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .calendar-event-footer {
@@ -244,6 +304,12 @@ a {
 
 .calendar-event-footer .channel-chip {
   margin-top: 0;
+  width: 52px;
+  min-width: 52px;
+  justify-content: center;
+  padding: 4px 5px;
+  font-size: 8px;
+  white-space: nowrap;
 }
 
 .calendar-event-footer .home-away-tag {
@@ -262,6 +328,10 @@ a {
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.07em;
+}
+
+.channel-chip[title] {
+  cursor: help;
 }
 
 .channel-chip::before {
@@ -354,19 +424,12 @@ a {
   height: 34px;
   flex: 0 0 auto;
   place-items: center;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 11px;
-  color: var(--muted);
 }
 
-.league-tag svg {
-  width: 18px;
-  height: 18px;
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.5;
+.league-tag img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
 }
 
 .status-summary {
@@ -401,21 +464,6 @@ a {
   letter-spacing: 0.09em;
 }
 
-.cup-status {
-  grid-column: 1 / -1;
-  padding: 12px 14px;
-  border: 1px solid rgba(217, 255, 67, 0.16);
-  border-radius: 14px;
-  background: rgba(217, 255, 67, 0.055);
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.45;
-}
-
-.cup-status strong {
-  color: var(--accent);
-}
-
 .upcoming-feature,
 .f1-race-feature {
   padding: 18px;
@@ -439,8 +487,9 @@ a {
 .home-away-tag {
   padding: 5px 7px;
   border-radius: 999px;
-  background: rgba(217, 255, 67, 0.1);
-  color: var(--accent);
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: none;
 }
 
 .home-away-tag.home {
@@ -609,6 +658,33 @@ a {
   display: block;
 }
 
+.row-details {
+  display: flex !important;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px !important;
+}
+
+.row-details .home-away-tag,
+.row-details .event-type-tag {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin: 0;
+  padding: 3px 6px;
+  border-radius: 999px;
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: none;
+}
+
+.event-type-tag {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--muted);
+}
+
 .result-copy strong,
 .schedule-copy strong {
   overflow: hidden;
@@ -655,6 +731,9 @@ a {
   font-weight: 800;
   text-align: right;
   text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .schedule-channel.available {
@@ -704,11 +783,15 @@ a {
   width: 34px;
   height: 34px;
   flex: 0 0 auto;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 9px;
-  background: rgba(255, 255, 255, 0.045);
-  object-fit: contain;
-  padding: 5px;
+  background: var(--team-color);
+  -webkit-mask-image: var(--logo);
+  mask-image: var(--logo);
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-size: contain;
 }
 
 .constructor-logo-fallback {
@@ -717,6 +800,14 @@ a {
   color: var(--ink);
   font-size: 9px;
   font-weight: 900;
+}
+
+.constructor-logo-fallback {
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.045);
 }
 
 .standing-points {
@@ -832,6 +923,14 @@ a {
   .calendar-panel,
   .sport-column {
     padding: 20px;
+  }
+
+  .calendar-list {
+    grid-template-columns: 1fr;
+  }
+
+  .calendar-month {
+    padding: 12px;
   }
 
   .section-heading,
