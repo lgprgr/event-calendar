@@ -86,6 +86,7 @@ const elements = {
   f1Feature: document.querySelector("#f1-feature"),
   driverStandings: document.querySelector("#driver-standings"),
   constructorStandings: document.querySelector("#constructor-standings"),
+  refreshStatus: document.querySelector("#refresh-status"),
 };
 
 const state = {
@@ -275,6 +276,17 @@ function isToday(dateString) {
   return date.toDateString() === state.now.toDateString();
 }
 
+function updateRefreshStatus(mode) {
+  const time = new Intl.DateTimeFormat("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
+  }).format(new Date());
+  elements.refreshStatus.innerHTML =
+    `Latest refresh: ${escapeHtml(time)} · ` +
+    `<span>${escapeHtml(mode)}</span>`;
+}
+
 function getEventType(event) {
   const notes =
     getEventCompetition(event)?.notes?.map((note) => note.headline ?? "") ?? [];
@@ -339,7 +351,7 @@ function scheduleNextRefresh(events) {
   const liveEvent = events.find(isLiveEvent);
   if (liveEvent) {
     nextRefreshTimer = setTimeout(loadDashboard, 60000);
-    return;
+    return "60 sec live refresh";
   }
 
   const now = state.now.getTime();
@@ -353,7 +365,7 @@ function scheduleNextRefresh(events) {
       new Date(nextEvent.date).getTime() - now
     );
     nextRefreshTimer = setTimeout(loadDashboard, Math.min(delay, 2147483647));
-    return;
+    return "60 min data refresh";
   }
 
   const currentEvent = events.find(
@@ -363,7 +375,10 @@ function scheduleNextRefresh(events) {
   );
   if (currentEvent) {
     nextRefreshTimer = setTimeout(loadDashboard, 60000);
+    return "60 sec live refresh";
   }
+
+  return "60 min data refresh";
 }
 
 function getRecentEvents(data, teamName, count = 5) {
@@ -853,7 +868,11 @@ async function loadDashboard() {
     const pistonsRecent = nbaSchedule
       ? getRecentEvents(nbaSchedule, CONFIG.teams.nba)
       : [];
-    scheduleNextRefresh([...lionsUpcoming, ...pistonsUpcoming]);
+    const refreshMode = scheduleNextRefresh([
+      ...lionsUpcoming,
+      ...pistonsUpcoming,
+    ]);
+    updateRefreshStatus(refreshMode);
     const lionsEntry = nflStandings
       ? findTeamEntry(nflStandings, CONFIG.teams.nfl)
       : null;

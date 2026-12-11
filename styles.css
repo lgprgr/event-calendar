@@ -71,6 +71,21 @@ a {
   text-transform: uppercase;
 }
 
+.refresh-status {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: right;
+}
+
+.refresh-status span {
+  color: var(--accent);
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
 .calendar-panel,
 .sport-column {
   border: 1px solid var(--line);
@@ -865,6 +880,13 @@ a {
 
   .site-header {
     min-height: 78px;
+    align-items: flex-start;
+    padding: 18px 0;
+  }
+
+  .refresh-status {
+    max-width: 155px;
+    line-height: 1.45;
   }
 
   .brand small {
