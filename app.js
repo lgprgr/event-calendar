@@ -41,6 +41,34 @@ const F1_TEAM_LOGOS = {
   Cadillac: "./logo-cadillac.webp",
 };
 
+const F1_DRIVER_TEAMS = {
+  "Kimi Antonelli": "Mercedes",
+  "Max Verstappen": "Red Bull",
+  "George Russell": "Mercedes",
+  "Lando Norris": "McLaren",
+  "Lewis Hamilton": "Ferrari",
+  "Charles Leclerc": "Ferrari",
+  "Oscar Piastri": "McLaren",
+  "Isack Hadjar": "Red Bull",
+  "Liam Lawson": "Racing Bulls",
+  "Pierre Gasly": "Alpine",
+  "Arvid Lindblad": "Racing Bulls",
+  "Franco Colapinto": "Alpine",
+  "Oliver Bearman": "Haas",
+  "Gabriel Bortoleto": "Audi",
+  "Nico Hülkenberg": "Audi",
+  "Carlos Sainz": "Williams",
+  "Esteban Ocon": "Haas",
+  "Fernando Alonso": "Aston Martin",
+  "Alexander Albon": "Williams",
+  "Yuki Tsunoda": "Red Bull",
+  "Ryo Hirakawa": "Haas",
+  "Lance Stroll": "Aston Martin",
+  "Valtteri Bottas": "Cadillac",
+  "Sergio Pérez": "Cadillac",
+  "Rafael Câmara": "Ferrari",
+};
+
 const elements = {
   calendar: document.querySelector("#calendar-list"),
   lionsSummary: document.querySelector("#lions-summary"),
@@ -280,15 +308,18 @@ function getTeamEvents(data) {
 function getUpcomingEvents(data, teamName, count = 5) {
   return getTeamEvents(data)
     .filter((event) => {
-      const date = new Date(event.date);
       return (
-        date >= state.now &&
         event.name?.includes(teamName) &&
         getEventCompetition(event)?.status?.type?.completed !== true
       );
     })
     .sort((a, b) => new Date(a.date) - new Date(b.date))
     .slice(0, count);
+}
+
+function isLiveEvent(event) {
+  const status = getEventCompetition(event)?.status?.type;
+  return status?.state === "in" || status?.name === "STATUS_IN_PROGRESS";
 }
 
 function getRecentEvents(data, teamName, count = 5) {
@@ -391,6 +422,7 @@ function renderFeature(target, event, teamName, league) {
   const opponentName = opponent?.team?.displayName ?? "Opponent TBD";
   const teamShortName = teamName.replace("Detroit ", "");
   const opponentShortName = opponentName.replace("Detroit ", "");
+  const live = isLiveEvent(event);
   const homeOdds =
     odds?.moneyline?.home?.close?.odds ?? odds?.moneyline?.home?.open?.odds;
   const awayOdds =
@@ -400,24 +432,23 @@ function renderFeature(target, event, teamName, league) {
     odds?.moneyline?.draw?.open?.odds;
   const teamOdds = team?.homeAway === "home" ? homeOdds : awayOdds;
   const opponentOdds = team?.homeAway === "home" ? awayOdds : homeOdds;
-  const oddsGrid = odds
-    ? `
-      <div class="odds-label">Decimal odds · ${escapeHtml(odds.provider)}</div>
+  const oddsGrid = `
+      <div class="odds-label">${odds ? `Decimal odds · ${escapeHtml(odds.provider)}` : "Odds unavailable"}</div>
       <div class="odds-grid ${drawOdds ? "odds-grid-three" : ""}">
-        <div><span>${escapeHtml(teamShortName)}</span><strong>${escapeHtml(americanToDecimal(teamOdds))}</strong></div>
+        <div><span>${escapeHtml(teamShortName)}</span><strong>${odds ? escapeHtml(americanToDecimal(teamOdds)) : "—"}</strong></div>
         ${
           drawOdds
             ? `<div><span>Draw</span><strong>${escapeHtml(americanToDecimal(drawOdds))}</strong></div>`
             : ""
         }
-        <div><span>${escapeHtml(opponentShortName)}</span><strong>${escapeHtml(americanToDecimal(opponentOdds))}</strong></div>
+        <div><span>${escapeHtml(opponentShortName)}</span><strong>${odds ? escapeHtml(americanToDecimal(opponentOdds)) : "—"}</strong></div>
       </div>
-    `
-    : "";
+    `;
 
   target.innerHTML = `
     <div class="feature-label">
       <span class="home-away-tag ${homeAway.toLowerCase()}">${homeAway}</span>
+      ${live ? '<span class="live-indicator"><i></i>Live</span>' : ""}
     </div>
     <div class="team-matchup">
       <div>
@@ -625,7 +656,7 @@ function renderF1Standings(target, entries, pointName, nameKey) {
                 : entry.team?.displayName;
             const flag = entry.athlete?.flag?.href;
             const teamName = nameKey === "athlete"
-              ? getDriverTeam(name)
+              ? getDriverTeam(entry, name)
               : entry.team?.displayName;
             return `
               <div class="standing-row">
@@ -648,20 +679,13 @@ function renderF1Standings(target, entries, pointName, nameKey) {
       : `<div class="error-state">Standings unavailable.</div>`;
 }
 
-function getDriverTeam(driverName) {
-  const teams = {
-    "Kimi Antonelli": "Mercedes",
-    "Max Verstappen": "Red Bull",
-    "George Russell": "Mercedes",
-    "Lando Norris": "McLaren",
-    "Lewis Hamilton": "Ferrari",
-    "Charles Leclerc": "Ferrari",
-    "Oscar Piastri": "McLaren",
-    "Isack Hadjar": "Racing Bulls",
-    "Liam Lawson": "Racing Bulls",
-    "Pierre Gasly": "Alpine",
-  };
-  return teams[driverName] ?? "";
+function getDriverTeam(entry, driverName) {
+  return (
+    entry?.team?.displayName ??
+    entry?.athlete?.team?.displayName ??
+    F1_DRIVER_TEAMS[driverName] ??
+    ""
+  );
 }
 
 function constructorMark(teamName) {

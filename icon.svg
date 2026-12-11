@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Sport Calendar</title>
+  <defs>
+    <linearGradient id="icon-accent" x1="10" y1="10" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#63d9ff"/>
+      <stop offset="1" stop-color="#8e72ff"/>
+    </linearGradient>
+  </defs>
+  <rect x="5" y="5" width="54" height="54" rx="16" fill="#151515"/>
+  <rect x="5.75" y="5.75" width="52.5" height="52.5" rx="15.25" fill="none" stroke="url(#icon-accent)" stroke-width="1.5"/>
+  <rect x="14" y="17" width="36" height="33" rx="8" fill="#f5f4ef"/>
+  <path d="M14 27h36" fill="none" stroke="url(#icon-accent)" stroke-width="6"/>
+  <path d="M23 13v9M41 13v9" fill="none" stroke="#63d9ff" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="32" cy="39" r="8" fill="url(#icon-accent)"/>
+  <path d="M32 31c2.4 2.2 3.8 5 3.8 8s-1.4 5.8-3.8 8M32 31c-2.4 2.2-3.8 5-3.8 8s1.4 5.8 3.8 8M24 39h16" fill="none" stroke="#151515" stroke-width="1.5" stroke-linecap="round"/>
+</svg>
