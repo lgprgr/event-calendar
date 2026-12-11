@@ -20,6 +20,10 @@ const CONFIG = {
     nbaSchedule: "./data/nba-schedule.json",
     nflOddsSchedule: "./data/nfl-scoreboard.json",
     nbaOddsSchedule: "./data/nba-scoreboard.json",
+    liveNflScoreboard:
+      "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?limit=100",
+    liveNbaScoreboard:
+      "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?limit=100",
     f1Schedule: "./data/f1-scoreboard.json",
     nflStandings: "./data/nfl-standings.json",
     nbaStandings: "./data/nba-standings.json",
@@ -87,6 +91,8 @@ const elements = {
 const state = {
   now: new Date(),
 };
+
+let dashboardRequestInFlight = false;
 
 async function fetchJson(url) {
   const controller = new AbortController();
@@ -356,18 +362,35 @@ function americanToDecimal(odds) {
   return decimal.toFixed(2);
 }
 
-function mergeOdds(scheduleData, oddsData) {
-  if (!scheduleData || !oddsData) return scheduleData;
+function mergeLiveEventData(scheduleData, liveData) {
+  if (!scheduleData || !liveData) return scheduleData;
   const oddsById = new Map(
-    (oddsData.events ?? []).map((event) => [event.id, event])
+    (liveData.events ?? []).map((event) => [event.id, event])
   );
 
   for (const event of scheduleData.events ?? []) {
-    const oddsEvent = oddsById.get(event.id);
+    const liveEvent = oddsById.get(event.id);
     const competition = getEventCompetition(event);
-    const oddsCompetition = getEventCompetition(oddsEvent);
-    if (competition && oddsCompetition?.odds) {
-      competition.odds = oddsCompetition.odds;
+    const liveCompetition = getEventCompetition(liveEvent);
+    if (!competition || !liveCompetition) continue;
+
+    competition.status = liveCompetition.status;
+    if (competition.odds) {
+      competition.odds = liveCompetition.odds ?? competition.odds;
+    } else if (liveCompetition.odds) {
+      competition.odds = liveCompetition.odds;
+    }
+
+    for (const liveCompetitor of liveCompetition.competitors ?? []) {
+      const competitor = (competition.competitors ?? []).find(
+        (candidate) =>
+          candidate.id === liveCompetitor.id ||
+          candidate.team?.id === liveCompetitor.team?.id
+      );
+      if (competitor) {
+        competitor.score = liveCompetitor.score;
+        competitor.winner = liveCompetitor.winner;
+      }
     }
   }
 
@@ -376,8 +399,14 @@ function mergeOdds(scheduleData, oddsData) {
 
 function getResult(event, teamName) {
   const { team, opponent } = getEventTeams(event, teamName);
-  const teamScore = team?.score?.value;
-  const opponentScore = opponent?.score?.value;
+  const teamScore =
+    typeof team?.score === "object"
+      ? team.score?.value ?? team.score?.displayValue
+      : team?.score;
+  const opponentScore =
+    typeof opponent?.score === "object"
+      ? opponent.score?.value ?? opponent.score?.displayValue
+      : opponent?.score;
   const result = team?.winner ? "W" : opponent?.winner ? "L" : "T";
   return {
     result,
@@ -735,6 +764,8 @@ function setErrorState(error) {
 }
 
 async function loadDashboard() {
+  if (dashboardRequestInFlight) return;
+  dashboardRequestInFlight = true;
   state.now = new Date();
 
   try {
@@ -743,6 +774,8 @@ async function loadDashboard() {
       fetchJson(CONFIG.endpoints.nbaSchedule),
       fetchJson(CONFIG.endpoints.nflOddsSchedule),
       fetchJson(CONFIG.endpoints.nbaOddsSchedule),
+      fetchJson(CONFIG.endpoints.liveNflScoreboard),
+      fetchJson(CONFIG.endpoints.liveNbaScoreboard),
       fetchJson(CONFIG.endpoints.f1Schedule),
       fetchJson(CONFIG.endpoints.nflStandings),
       fetchJson(CONFIG.endpoints.nbaStandings),
@@ -754,6 +787,8 @@ async function loadDashboard() {
       nbaSchedule,
       nflOddsSchedule,
       nbaOddsSchedule,
+      liveNflScoreboard,
+      liveNbaScoreboard,
       f1Schedule,
       nflStandings,
       nbaStandings,
@@ -762,8 +797,14 @@ async function loadDashboard() {
       result.status === "fulfilled" ? result.value : null
     );
 
-    mergeOdds(nflSchedule, nflOddsSchedule);
-    mergeOdds(nbaSchedule, nbaOddsSchedule);
+    mergeLiveEventData(
+      nflSchedule,
+      liveNflScoreboard ?? nflOddsSchedule
+    );
+    mergeLiveEventData(
+      nbaSchedule,
+      liveNbaScoreboard ?? nbaOddsSchedule
+    );
 
     const lionsUpcoming = nflSchedule
       ? getUpcomingEvents(nflSchedule, CONFIG.teams.nfl)
@@ -891,7 +932,12 @@ async function loadDashboard() {
     }
   } catch (error) {
     setErrorState(error);
+  } finally {
+    dashboardRequestInFlight = false;
   }
 }
 
 loadDashboard();
+setInterval(() => {
+  if (document.visibilityState === "visible") loadDashboard();
+}, 60000);
