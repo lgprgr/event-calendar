@@ -93,6 +93,7 @@ const state = {
 };
 
 let dashboardRequestInFlight = false;
+let nextRefreshTimer;
 
 async function fetchJson(url) {
   const controller = new AbortController();
@@ -330,6 +331,39 @@ function getUpcomingEvents(data, teamName, count = 5) {
 function isLiveEvent(event) {
   const status = getEventCompetition(event)?.status?.type;
   return status?.state === "in" || status?.name === "STATUS_IN_PROGRESS";
+}
+
+function scheduleNextRefresh(events) {
+  clearTimeout(nextRefreshTimer);
+
+  const liveEvent = events.find(isLiveEvent);
+  if (liveEvent) {
+    nextRefreshTimer = setTimeout(loadDashboard, 60000);
+    return;
+  }
+
+  const now = state.now.getTime();
+  const nextEvent = events
+    .filter((event) => new Date(event.date).getTime() >= now)
+    .sort((a, b) => new Date(a.date) - new Date(b.date))[0];
+
+  if (nextEvent) {
+    const delay = Math.max(
+      0,
+      new Date(nextEvent.date).getTime() - now
+    );
+    nextRefreshTimer = setTimeout(loadDashboard, Math.min(delay, 2147483647));
+    return;
+  }
+
+  const currentEvent = events.find(
+    (event) =>
+      new Date(event.date).getTime() < now &&
+      now - new Date(event.date).getTime() < 6 * 60 * 60 * 1000
+  );
+  if (currentEvent) {
+    nextRefreshTimer = setTimeout(loadDashboard, 60000);
+  }
 }
 
 function getRecentEvents(data, teamName, count = 5) {
@@ -818,6 +852,7 @@ async function loadDashboard() {
     const pistonsRecent = nbaSchedule
       ? getRecentEvents(nbaSchedule, CONFIG.teams.nba)
       : [];
+    scheduleNextRefresh([...lionsUpcoming, ...pistonsUpcoming]);
     const lionsEntry = nflStandings
       ? findTeamEntry(nflStandings, CONFIG.teams.nfl)
       : null;
@@ -938,6 +973,3 @@ async function loadDashboard() {
 }
 
 loadDashboard();
-setInterval(() => {
-  if (document.visibilityState === "visible") loadDashboard();
-}, 60000);
