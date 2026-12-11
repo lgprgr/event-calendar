@@ -82,7 +82,6 @@ const elements = {
   f1Feature: document.querySelector("#f1-feature"),
   driverStandings: document.querySelector("#driver-standings"),
   constructorStandings: document.querySelector("#constructor-standings"),
-  refreshButton: document.querySelector("#refresh-button"),
 };
 
 const state = {
@@ -264,6 +263,11 @@ function getDateParts(dateString) {
   };
 }
 
+function isToday(dateString) {
+  const date = new Date(dateString);
+  return date.toDateString() === state.now.toDateString();
+}
+
 function getEventType(event) {
   const notes =
     getEventCompetition(event)?.notes?.map((note) => note.headline ?? "") ?? [];
@@ -408,6 +412,7 @@ function renderSummary(target, entry, teamName, league, thirdMetric) {
 
 function renderFeature(target, event, teamName, league) {
   if (!event) {
+    target.classList.remove("is-today");
     target.innerHTML = `<div class="empty-state">No upcoming ${league} game is on the schedule.</div>`;
     return;
   }
@@ -423,6 +428,7 @@ function renderFeature(target, event, teamName, league) {
   const teamShortName = teamName.replace("Detroit ", "");
   const opponentShortName = opponentName.replace("Detroit ", "");
   const live = isLiveEvent(event);
+  const today = isToday(event.date);
   const homeOdds =
     odds?.moneyline?.home?.close?.odds ?? odds?.moneyline?.home?.open?.odds;
   const awayOdds =
@@ -445,9 +451,11 @@ function renderFeature(target, event, teamName, league) {
       </div>
     `;
 
+  target.classList.toggle("is-today", today);
   target.innerHTML = `
     <div class="feature-label">
       <span class="home-away-tag ${homeAway.toLowerCase()}">${homeAway}</span>
+      ${today ? '<span class="today-label">Today</span>' : ""}
       ${live ? '<span class="live-indicator"><i></i>Live</span>' : ""}
     </div>
     <div class="team-matchup">
@@ -559,10 +567,12 @@ function renderCalendar(events) {
         sport === "F1"
           ? null
           : getEventTeams(event, teamName).team?.homeAway;
+      const today = isToday(event.date);
       return `
-        <article class="calendar-event">
+        <article class="calendar-event${today ? " is-today" : ""}">
           <div class="calendar-event-top">
             ${sportIcon(sport)}
+            ${today ? '<span class="today-label">Today</span>' : ""}
             <div class="calendar-event-date">
               <strong>${escapeHtml(date.day)}</strong>
               <span>${escapeHtml(date.month)}</span>
@@ -720,14 +730,12 @@ function setErrorState(error) {
     elements.constructorStandings,
   ];
   targets.forEach((target) => {
-    target.innerHTML = `<div class="error-state">${escapeHtml(message)}. Try refreshing.</div>`;
+    target.innerHTML = `<div class="error-state">${escapeHtml(message)}. Try reloading the page.</div>`;
   });
 }
 
 async function loadDashboard() {
   state.now = new Date();
-  elements.refreshButton.classList.add("is-loading");
-  elements.refreshButton.disabled = true;
 
   try {
     const results = await Promise.allSettled([
@@ -878,16 +886,12 @@ async function loadDashboard() {
         !f1Standings && elements.constructorStandings,
       ].filter(Boolean);
       failedTargets.forEach((target) => {
-        target.innerHTML = `<div class="error-state">Live data unavailable. Try refreshing.</div>`;
+        target.innerHTML = `<div class="error-state">Live data unavailable. Try reloading the page.</div>`;
       });
     }
   } catch (error) {
     setErrorState(error);
-  } finally {
-    elements.refreshButton.classList.remove("is-loading");
-    elements.refreshButton.disabled = false;
   }
 }
 
-elements.refreshButton.addEventListener("click", loadDashboard);
 loadDashboard();
