@@ -280,11 +280,18 @@ function updateRefreshStatus(mode) {
   const time = new Intl.DateTimeFormat("en-US", {
     hour: "numeric",
     minute: "2-digit",
-    second: "2-digit",
   }).format(new Date());
-  elements.refreshStatus.innerHTML =
-    `Latest refresh: ${escapeHtml(time)} · ` +
-    `<span>${escapeHtml(mode)}</span>`;
+  const isLive = mode === "live";
+  elements.refreshStatus.innerHTML = isLive
+    ? `
+      <span class="refresh-status-live"><i></i>LIVE</span>
+      <span class="refresh-status-copy">Live results refresh every minute</span>
+      <span class="refresh-status-time">Last refresh: ${escapeHtml(time)}</span>
+    `
+    : `
+      <span class="refresh-status-copy">Schedule &amp; standings refresh hourly</span>
+      <span class="refresh-status-time">Latest refresh: ${escapeHtml(time)}</span>
+    `;
 }
 
 function getEventType(event) {
@@ -351,7 +358,7 @@ function scheduleNextRefresh(events) {
   const liveEvent = events.find(isLiveEvent);
   if (liveEvent) {
     nextRefreshTimer = setTimeout(loadDashboard, 60000);
-    return "60 sec live refresh";
+    return "live";
   }
 
   const now = state.now.getTime();
@@ -365,7 +372,7 @@ function scheduleNextRefresh(events) {
       new Date(nextEvent.date).getTime() - now
     );
     nextRefreshTimer = setTimeout(loadDashboard, Math.min(delay, 2147483647));
-    return "60 min data refresh";
+    return "static";
   }
 
   const currentEvent = events.find(
@@ -375,10 +382,10 @@ function scheduleNextRefresh(events) {
   );
   if (currentEvent) {
     nextRefreshTimer = setTimeout(loadDashboard, 60000);
-    return "60 sec live refresh";
+    return "live";
   }
 
-  return "60 min data refresh";
+  return "static";
 }
 
 function getRecentEvents(data, teamName, count = 5) {

@@ -72,6 +72,9 @@ a {
 }
 
 .refresh-status {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
   margin: 0;
   color: var(--muted);
   font-size: 10px;
@@ -80,10 +83,36 @@ a {
   text-align: right;
 }
 
-.refresh-status span {
+.refresh-status-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   color: var(--accent);
+  font-size: 9px;
   font-weight: 900;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
+}
+
+.refresh-status-live i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 3px rgba(217, 255, 67, 0.12);
+  animation: live-pulse 1.2s ease-in-out infinite;
+}
+
+.refresh-status-copy {
+  color: var(--ink);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+}
+
+.refresh-status-time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .calendar-panel,
@@ -887,6 +916,7 @@ a {
   .refresh-status {
     max-width: 155px;
     line-height: 1.45;
+    justify-items: end;
   }
 
   .brand small {
