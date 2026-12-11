@@ -408,6 +408,7 @@ function mergeLiveEventData(scheduleData, liveData) {
     const liveCompetition = getEventCompetition(liveEvent);
     if (!competition || !liveCompetition) continue;
 
+    if (liveEvent.date) event.date = liveEvent.date;
     competition.status = liveCompetition.status;
     if (competition.odds) {
       competition.odds = liveCompetition.odds ?? competition.odds;
@@ -973,3 +974,11 @@ async function loadDashboard() {
 }
 
 loadDashboard();
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    loadDashboard();
+  } else {
+    clearTimeout(nextRefreshTimer);
+  }
+});
