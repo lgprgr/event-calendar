@@ -285,17 +285,26 @@ function updateRefreshStatus(mode) {
   const isLive = mode === "live";
   elements.refreshStatus.innerHTML = `
     <span class="refresh-status-row">
-      <span>Schedule &amp; standings refresh hourly</span>
-      <span class="refresh-status-time">Latest refresh: ${escapeHtml(time)}</span>
+      <span class="refresh-status-label">Schedule &amp; standings</span>
+      <span class="refresh-status-detail">
+        Hourly
+        <span class="refresh-status-divider" aria-hidden="true"></span>
+        Latest refresh: <strong class="refresh-status-time">${escapeHtml(time)}</strong>
+      </span>
     </span>
     <span class="refresh-status-row refresh-status-live-row">
-      ${
-        isLive
-          ? '<span class="refresh-status-live"><i></i>LIVE</span>'
-          : '<span class="refresh-status-live-inactive">Live results</span>'
-      }
-      <span>${isLive ? "Refresh every minute" : "Every minute while live"}</span>
-      <span class="refresh-status-time">${isLive ? `Last refresh: ${escapeHtml(time)}` : "No live event"}</span>
+      <span class="refresh-status-label">
+        ${
+          isLive
+            ? '<span class="refresh-status-live"><i></i>LIVE</span>'
+            : '<span class="refresh-status-live-inactive">Live results</span>'
+        }
+      </span>
+      <span class="refresh-status-detail">
+        ${isLive ? "Every minute" : "Every minute while live"}
+        <span class="refresh-status-divider" aria-hidden="true"></span>
+        ${isLive ? `Last refresh: <strong class="refresh-status-time">${escapeHtml(time)}</strong>` : "No live event"}
+      </span>
     </span>
   `;
 }
