@@ -46,6 +46,8 @@ jobs:
           curl --fail --location --retry 3 --compressed \
             "https://site.api.espn.com/apis/v2/sports/racing/f1/standings" \
             --output data/f1-standings.json
+          printf '{"updatedAt":"%s"}\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" \
+            > data/refresh.json
 
       - name: Commit refreshed data
         run: |

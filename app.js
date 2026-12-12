@@ -28,6 +28,7 @@ const CONFIG = {
     nflStandings: "./data/nfl-standings.json",
     nbaStandings: "./data/nba-standings.json",
     f1Standings: "./data/f1-standings.json",
+    staticRefresh: "./data/refresh.json",
   },
 };
 
@@ -276,12 +277,19 @@ function isToday(dateString) {
   return date.toDateString() === state.now.toDateString();
 }
 
-function updateRefreshStatus(mode) {
+function updateRefreshStatus(mode, staticRefresh) {
   const time = new Intl.DateTimeFormat("en-US", {
     hour: "numeric",
     minute: "2-digit",
     hourCycle: "h23",
   }).format(new Date());
+  const staticTime = staticRefresh?.updatedAt
+    ? new Intl.DateTimeFormat("en-US", {
+        hour: "numeric",
+        minute: "2-digit",
+        hourCycle: "h23",
+      }).format(new Date(staticRefresh.updatedAt))
+    : "Unavailable";
   const isLive = mode === "live";
   elements.refreshStatus.innerHTML = `
     <span class="refresh-status-row">
@@ -289,7 +297,7 @@ function updateRefreshStatus(mode) {
       <span class="refresh-status-detail">
         Hourly
         <span class="refresh-status-divider" aria-hidden="true"></span>
-        Latest refresh: <strong class="refresh-status-time">${escapeHtml(time)}</strong>
+        Latest refresh: <strong class="refresh-status-time">${escapeHtml(staticTime)}</strong>
       </span>
     </span>
     <span class="refresh-status-row refresh-status-live-row">
@@ -852,6 +860,7 @@ async function loadDashboard() {
       fetchJson(CONFIG.endpoints.nflStandings),
       fetchJson(CONFIG.endpoints.nbaStandings),
       fetchJson(CONFIG.endpoints.f1Standings),
+      fetchJson(CONFIG.endpoints.staticRefresh),
     ]);
 
     const [
@@ -865,6 +874,7 @@ async function loadDashboard() {
       nflStandings,
       nbaStandings,
       f1Standings,
+      staticRefresh,
     ] = results.map((result) =>
       result.status === "fulfilled" ? result.value : null
     );
@@ -894,7 +904,7 @@ async function loadDashboard() {
       ...lionsUpcoming,
       ...pistonsUpcoming,
     ]);
-    updateRefreshStatus(refreshMode);
+    updateRefreshStatus(refreshMode, staticRefresh);
     const lionsEntry = nflStandings
       ? findTeamEntry(nflStandings, CONFIG.teams.nfl)
       : null;
