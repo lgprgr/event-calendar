@@ -280,18 +280,24 @@ function updateRefreshStatus(mode) {
   const time = new Intl.DateTimeFormat("en-US", {
     hour: "numeric",
     minute: "2-digit",
+    hourCycle: "h23",
   }).format(new Date());
   const isLive = mode === "live";
-  elements.refreshStatus.innerHTML = isLive
-    ? `
-      <span class="refresh-status-live"><i></i>LIVE</span>
-      <span class="refresh-status-copy">Live results refresh every minute</span>
-      <span class="refresh-status-time">Last refresh: ${escapeHtml(time)}</span>
-    `
-    : `
-      <span class="refresh-status-copy">Schedule &amp; standings refresh hourly</span>
+  elements.refreshStatus.innerHTML = `
+    <span class="refresh-status-row">
+      <span>Schedule &amp; standings refresh hourly</span>
       <span class="refresh-status-time">Latest refresh: ${escapeHtml(time)}</span>
-    `;
+    </span>
+    <span class="refresh-status-row refresh-status-live-row">
+      ${
+        isLive
+          ? '<span class="refresh-status-live"><i></i>LIVE</span>'
+          : '<span class="refresh-status-live-inactive">Live results</span>'
+      }
+      <span>${isLive ? "Refresh every minute" : "Every minute while live"}</span>
+      <span class="refresh-status-time">${isLive ? `Last refresh: ${escapeHtml(time)}` : "No live event"}</span>
+    </span>
+  `;
 }
 
 function getEventType(event) {

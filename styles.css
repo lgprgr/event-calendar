@@ -74,13 +74,26 @@ a {
 .refresh-status {
   display: grid;
   justify-items: end;
-  gap: 2px;
+  gap: 4px;
   margin: 0;
   color: var(--muted);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-align: right;
+}
+
+.refresh-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.refresh-status-live-row {
+  padding-top: 3px;
+  border-top: 1px solid var(--line);
 }
 
 .refresh-status-live {
@@ -94,6 +107,14 @@ a {
   text-transform: uppercase;
 }
 
+.refresh-status-live-inactive {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .refresh-status-live i {
   width: 6px;
   height: 6px;
@@ -101,13 +122,6 @@ a {
   background: currentColor;
   box-shadow: 0 0 0 3px rgba(217, 255, 67, 0.12);
   animation: live-pulse 1.2s ease-in-out infinite;
-}
-
-.refresh-status-copy {
-  color: var(--ink);
-  font-size: 9px;
-  font-weight: 750;
-  letter-spacing: 0.02em;
 }
 
 .refresh-status-time {
@@ -917,6 +931,12 @@ a {
     max-width: 155px;
     line-height: 1.45;
     justify-items: end;
+  }
+
+  .refresh-status-row {
+    flex-wrap: wrap;
+    gap: 3px 6px;
+    white-space: normal;
   }
 
   .brand small {
