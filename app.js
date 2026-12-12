@@ -294,10 +294,11 @@ function updateRefreshStatus(mode, staticRefresh) {
   elements.refreshStatus.innerHTML = `
     <span class="refresh-status-row">
       <span class="refresh-status-label">Schedule &amp; standings</span>
+      <span class="refresh-status-separator" aria-hidden="true">|</span>
       <span class="refresh-status-detail">
         Hourly
         <span class="refresh-status-divider" aria-hidden="true"></span>
-        Latest refresh: <strong class="refresh-status-time">${escapeHtml(staticTime)}</strong>
+        Latest data: <strong class="refresh-status-time">${escapeHtml(staticTime)}</strong>
       </span>
     </span>
     <span class="refresh-status-row refresh-status-live-row">
@@ -308,10 +309,11 @@ function updateRefreshStatus(mode, staticRefresh) {
             : '<span class="refresh-status-live-inactive">Live results</span>'
         }
       </span>
+      <span class="refresh-status-separator" aria-hidden="true">|</span>
       <span class="refresh-status-detail">
         ${isLive ? "Every minute" : "Every minute while live"}
         <span class="refresh-status-divider" aria-hidden="true"></span>
-        ${isLive ? `Last refresh: <strong class="refresh-status-time">${escapeHtml(time)}</strong>` : "No live event"}
+        ${isLive ? `Last live pull: <strong class="refresh-status-time">${escapeHtml(time)}</strong>` : "No live event"}
       </span>
     </span>
   `;
